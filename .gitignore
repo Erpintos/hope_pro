@@ -42,3 +42,16 @@ debug_*/
 
 # caches
 .ipynb_checkpoints/
+
+# big binaries (no subir a GitHub)
+*.npy
+*.npz
+*.h5
+*.keras
+*.tflite
+*.onnx
+*.pt
+*.pth
+
+train/raw_*.npy
+train/rf_shock_dataset/*.npy
