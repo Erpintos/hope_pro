@@ -1,0 +1,247 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2867
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 T\'cdTULO: Especificaci\'f3n de Requisitos de Software (SRS) \'96 PINTOS-DEA\
+VERSI\'d3N: v1.0\
+FECHA: [rellenar]\
+RESPONSABLE: [rellenar]\
+\
+----------------------------------------\
+1. INTRODUCCI\'d3N\
+----------------------------------------\
+1.1 Prop\'f3sito\
+Este documento define los requisitos del software PINTOS-DEA, un motor de an\'e1lisis de ECG que decide si un ritmo es susceptible de desfibrilaci\'f3n (SHOCK) o no (NO_SHOCK), para su posible integraci\'f3n en un desfibrilador externo automatizado (DEA) o simulador de DEA.\
+\
+1.2 Alcance\
+PINTOS-DEA:\
+- Recibe como entrada una se\'f1al de ECG digitalizada (1 canal) adquirida durante un intervalo de an\'e1lisis (t\'edpicamente 8 s).\
+- Calcula caracter\'edsticas de la se\'f1al y las pasa a uno o varios modelos de Machine Learning.\
+- Aplica una l\'f3gica de decisi\'f3n determinista (engine) para emitir:\
+  - SHOCK_ADVISED\
+  - NO_SHOCK\
+  - ESTADO_INTERMEDIO (p.ej. ANALYZING / BUFFER_FILLING)\
+- Puede ser usado en:\
+  - Simuladores de DEA.\
+  - Prototipos de investigaci\'f3n.\
+  - Futuros dispositivos m\'e9dicos, sujeto a certificaci\'f3n.\
+\
+1.3 Definiciones\
+- VF: Fibrilaci\'f3n Ventricular.\
+- VT: Taquicardia Ventricular.\
+- Ritmo Desfibrilable: Ritmo en el que se recomienda descarga el\'e9ctrica.\
+- Ritmo No Desfibrilable: Ritmo donde no se recomienda descarga (p.ej. ritmo sinusal, bigeminismo, flutter auricular/ventricular, etc.).\
+- Asistolia: Ausencia total de actividad el\'e9ctrica significativa.\
+- Ventana: Segmento de ECG de duraci\'f3n fija (\uc0\u8776 8 s).\
+- X-of-Y: Regla de persistencia: al menos X ventanas positivas dentro de las \'faltimas Y.\
+\
+1.4 Referencias\
+- ISO 62304 \'96 Software de dispositivos m\'e9dicos \'96 Procesos de ciclo de vida del software.\
+- ISO 14971 \'96 Gesti\'f3n de riesgos.\
+- Bases de datos PhysioNet: MITBIH, VFDB, CUDB, FANTASIA, NSRDB, INCART, LTAFDB, SDDB, NSTDB.\
+- Documentaci\'f3n t\'e9cnica interna: engine_v3_0, pintos_shock_global_rf.joblib, etc.\
+\
+----------------------------------------\
+2. VISI\'d3N GENERAL DEL SISTEMA\
+----------------------------------------\
+2.1 Descripci\'f3n de alto nivel\
+PINTOS-DEA se compone de:\
+\
+- M\'f3dulo de preprocesado:\
+  - Lectura del ECG.\
+  - Segmentaci\'f3n en ventanas (8 s, con desplazamiento configurable).\
+- M\'f3dulo de extracci\'f3n de caracter\'edsticas:\
+  - Energ\'eda de la se\'f1al.\
+  - Potencia en distintas bandas (1\'963 Hz, 2\'964 Hz, 3\'969 Hz, 10\'9620 Hz, 1\'9630 Hz).\
+  - Ratios espectrales (vf_ratio, vt_ratio, low_ratio, hf_ratio, etc.).\
+- M\'f3dulos de clasificaci\'f3n:\
+  - Modelos ML (RF, XGB, futuro CNN) \uc0\u8594  devuelven p_shock \u8712  [0,1].\
+- Motor de decisi\'f3n (PintosDEAEngine):\
+  - Aplica umbrales y reglas de seguridad (ruido, asistolia, espectro, persistencia).\
+  - Emite una decisi\'f3n global.\
+\
+----------------------------------------\
+3. CLASIFICACI\'d3N DE SEGURIDAD\
+----------------------------------------\
+3.1 Clase de seguridad prevista\
+En un escenario de integraci\'f3n real en un DEA, PINTOS-DEA se considerar\'eda software de **riesgo m\'e1ximo** (equivalente a Clase C seg\'fan IEC 62304), dado que:\
+- Un fallo de software puede causar:\
+  - No tratar una VF/VT (falso negativo) \uc0\u8594  riesgo de muerte.\
+  - Tratar un ritmo no desfibrilable (falso positivo) \uc0\u8594  descarga inapropiada.\
+\
+En esta fase del proyecto se asume el objetivo de dise\'f1o compatible con Clase C, aunque la certificaci\'f3n real requerir\'eda m\'e1s pasos regulatorios.\
+\
+----------------------------------------\
+4. REQUISITOS FUNCIONALES\
+----------------------------------------\
+\
+[RF-001] Detecci\'f3n de Ritmo Desfibrilable\
+----------------------------------------\
+El sistema debe identificar ritmos de VF/VT como SHOCK_ADVISED cuando:\
+- La se\'f1al de entrada corresponde a un episodio de VF/VT sostenida, seg\'fan anotaciones de referencia (ground truth) en las bases de entrenamiento/validaci\'f3n.\
+- Las ventanas de an\'e1lisis contienen morfolog\'eda ca\'f3tica o taquicardia ventricular r\'e1pida con ausencia de actividad organizada normal.\
+\
+[RF-002] Detecci\'f3n de NO_SHOCK\
+----------------------------------------\
+El sistema debe identificar ritmos no desfibrilables como NO_SHOCK, incluyendo:\
+- Ritmos sinusales normales.\
+- Arritmias supraventriculares.\
+- Bigeminismo.\
+- Flutter auricular/ventricular.\
+- Taquicardias no desfibrilables.\
+\
+[RF-003] Detecci\'f3n de Asistolia\
+----------------------------------------\
+El sistema debe detectar asistolia cuando:\
+- La amplitud pico-pico de la se\'f1al en la ventana est\'e9 por debajo de un umbral (\uc0\u8776  0.10\'960.15 mV), tras considerar el nivel de ruido.\
+- En este caso, la decisi\'f3n global debe ser NO_SHOCK.\
+\
+[RF-004] Gesti\'f3n de Ruido\
+----------------------------------------\
+El sistema debe:\
+- Evaluar el nivel de ruido mediante la varianza de la se\'f1al en cada ventana.\
+- Identificar como ruido extremo se\'f1ales cuyo valor de varianza supere un umbral definido (p.ej. var > 25.0 en unidades f\'edsicas).\
+- En presencia de ruido extremo y baja confianza del modelo, la decisi\'f3n para esa ventana debe ser NO_SHOCK.\
+\
+[RF-005] Guardia Espectral\
+----------------------------------------\
+El sistema debe:\
+- Calcular potencias de banda (1\'9630 Hz) y, en particular, bandas relacionadas con VF/VT (ej. 3\'969 Hz, 2\'964 Hz).\
+- Aceptar un shock solo si la energ\'eda relativa en bandas de VF/VT supera umbrales m\'ednimos configurables (p.ej. vf_ratio \uc0\u8805  0.16\'960.22, vt_ratio \u8805  0.12\'960.18).\
+- Rechazar (NO_SHOCK) shocks propuestos por el modelo que no cumplan el criterio espectral.\
+\
+[RF-006] L\'f3gica de Persistencia X-of-Y\
+----------------------------------------\
+El sistema debe:\
+- Mantener un historial de decisiones por ventana (p.ej. Y=5).\
+- Emitir SHOCK_ADVISED solo si al menos X (p.ej. 4) de las \'faltimas Y ventanas han sido clasificadas como shock seg\'fan la l\'f3gica interna.\
+- Permitir configurar X y Y como par\'e1metros.\
+\
+[RF-007] Latch de Decisi\'f3n\
+----------------------------------------\
+Una vez que el sistema emita SHOCK_ADVISED:\
+- Debe mantener esta decisi\'f3n \'93latched\'94 hasta que termine el ciclo de an\'e1lisis actual (simulando carga del condensador y proceso de descarga).\
+- Durante el latch, no debe revertir a NO_SHOCK aunque ventanas posteriores sean dudosas.\
+\
+[RF-008] Soporte de M\'faltiples Modelos\
+----------------------------------------\
+El sistema debe:\
+- Poder cargar diferentes modelos ML (RF, XGB, CNN), individualmente o en ensamblaje (ensemble).\
+- Fusionar sus probabilidades (p_shock) de manera configurable (p.ej. media ponderada).\
+\
+[RF-009] Interfaz de Entrada\
+----------------------------------------\
+El sistema debe aceptar como entrada:\
+- Se\'f1ales ECG en forma de array de valores (float) a una frecuencia de muestreo conocida (p.ej. 128 Hz, 250 Hz, etc.).\
+- Par\'e1metros de configuraci\'f3n: duraci\'f3n de ventana, desplazamiento, umbrales de engine, etc.\
+\
+[RF-010] Interfaz de Salida\
+----------------------------------------\
+El sistema debe devolver:\
+- Decisi\'f3n global: SHOCK_ADVISED / NO_SHOCK / ANALYZING.\
+- Decisi\'f3n por ventana: SHOCK / NO_SHOCK.\
+- Raz\'f3n principal de la decisi\'f3n (p.ej. OK_WINDOW_SHOCK, ASYSTOLE, NOISY_SIGNAL, SPECTRAL_REJECT).\
+- Opcionalmente, probabilidad bruta de shock del modelo (p_shock).\
+\
+[RF-011] Logging y Trazabilidad\
+----------------------------------------\
+El sistema debe:\
+- Poder registrar, para cada registro analizado:\
+  - Identificador de la se\'f1al.\
+  - Par\'e1metros usados (fs, thresholds, X-of-Y).\
+  - N\'famero de ventanas analizadas.\
+  - N\'famero de ventanas shock.\
+  - Decisi\'f3n final.\
+- Guardar estos resultados en formatos legibles (JSON/CSV) para auditor\'eda.\
+\
+----------------------------------------\
+5. REQUISITOS DE RENDIMIENTO\
+----------------------------------------\
+\
+[RR-001] Sensibilidad para VF/VT\
+----------------------------------------\
+El sistema debe alcanzar una alta sensibilidad para ritmos desfibrilables:\
+- Objetivo inicial:\
+  - Sensibilidad \uc0\u8776  100% en bases de referencia espec\'edficas de VF (VFDB, CUDB).\
+- La p\'e9rdida de sensibilidad en escenarios marginales solo debe aceptarse con justificaci\'f3n cl\'ednica/documental.\
+\
+[RR-002] Especificidad en Ritmos No Desfibrilables\
+----------------------------------------\
+El sistema debe minimizar falsos positivos:\
+- Objetivo:\
+  - Falsos positivos \uc0\u8776  0 en bases de ritmos no shock (LTAFDB, SDDB u otras con actividad no desfibrilable).\
+- Los falsos positivos en bases mixtas (MITBIH) deber\'e1n mantenerse por debajo de un umbral definido y documentado.\
+\
+[RR-003] Tiempo de Respuesta\
+----------------------------------------\
+El sistema debe:\
+- Analizar una ventana de 8 s en menos de T_max (definir, p.ej. <100 ms) en hardware de referencia.\
+- Emitir una decisi\'f3n global en un tiempo compatible con protocolos cl\'ednicos de DEA (p.ej. ciclo an\'e1lisis-decisi\'f3n en \uc0\u8818 10 s).\
+\
+[RR-004] Robustez a Ruido\
+----------------------------------------\
+Despu\'e9s de integrar ruido procedente de NSTDB (ma, em, bw) a diferentes niveles de SNR:\
+- El sistema debe mantener una sensibilidad y especificidad aceptables (umbral a definir) en presencia de ruido t\'edpico de:\
+  - RCP en curso.\
+  - Movimiento de paciente.\
+  - Artefactos musculares.\
+\
+----------------------------------------\
+6. REQUISITOS NO FUNCIONALES\
+----------------------------------------\
+\
+[RNF-001] Portabilidad\
+----------------------------------------\
+El software debe poder ejecutarse en:\
+- Entornos de desarrollo (PC).\
+- Futuro hardware embebido, con restricciones de CPU y memoria, mediante posible reimplementaci\'f3n parcial (C/C++/embedded).\
+\
+[RNF-002] Mantenibilidad\
+----------------------------------------\
+El c\'f3digo debe:\
+- Estar modularizado por responsabilidad (engine, modelos, validaci\'f3n, CNN, etc.).\
+- Tener puntos claros de configuraci\'f3n (umbrales, par\'e1metros, rutas de modelos).\
+\
+[RNF-003] Reproducibilidad\
+----------------------------------------\
+El sistema debe:\
+- Poder fijar semilla aleatoria en procesos de entrenamiento y validaci\'f3n.\
+- Especificar versiones de librer\'edas usadas (sklearn, xgboost, torch, wfdb, etc.).\
+- Permitir reproducir entrenamientos a partir de scripts y datos de entrada definidos.\
+\
+----------------------------------------\
+7. CASOS ESPECIALES / HARD RECORDS\
+----------------------------------------\
+\
+[HR-001] MITBIH 200 (Bigeminismo)\
+----------------------------------------\
+Requisito:\
+- El sistema debe tender a clasificar este registro como NO_SHOCK tras el entrenamiento con hard negatives y ensembles, salvo que exista justificaci\'f3n cl\'ednica expl\'edcita lo contrario.\
+\
+[HR-002] MITBIH 205 (caso frontera)\
+----------------------------------------\
+Requisito:\
+- El comportamiento sobre este registro deber\'e1 estar documentado (sensibilidad vs. especificidad) y revisado cl\'ednicamente, ya que act\'faa como caso frontera.\
+\
+[HR-003] MITBIH 207 (Flutter)\
+----------------------------------------\
+Requisito:\
+- El sistema debe evitar clasificar este patr\'f3n de flutter como SHOCK de forma sistem\'e1tica.\
+- Si alg\'fan modelo base tiende a marcarlo como shock, el dise\'f1o del ensemble y del engine debe compensarlo.\
+\
+[HR-004] VFDB / CUDB\
+----------------------------------------\
+Requisito:\
+- Todos los episodios de VF claramente etiquetados en VFDB/CUDB deben ser clasificados como SHOCK_ADVISED.\
+\
+----------------------------------------\
+8. FUTURAS AMPLIACIONES\
+----------------------------------------\
+- Integraci\'f3n de CNN 1D (TinyShockCNN) entrenada sobre ventanas crudas con data augmentation de ruido (NSTDB).\
+- Construcci\'f3n de un modelo h\'edbrido (RF + XGB + CNN) con votaci\'f3n ponderada.\
+- Refinamiento de requisitos de rendimiento basados en estudios cl\'ednicos adicionales y/o bases de datos reales adicionales.\
+\
+FIN DEL DOCUMENTO}

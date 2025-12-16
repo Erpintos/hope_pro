@@ -1,0 +1,18 @@
+{
+  "AUC": 0.957963356785278,
+  "F1_at_0.5": 0.30868761552680224,
+  "best_threshold": 0.20333333333333334,
+  "best_F1": 0.46073464217859406,
+  "n_samples": 4148185,
+  "class_counts": {
+    "0": 4131797,
+    "1": 16388
+  },
+  "features": [
+    "rh_energy",
+    "rh_line_length",
+    "rh_zcr",
+    "rh_acf_peak",
+    "rh_spec_entropy"
+  ]
+}

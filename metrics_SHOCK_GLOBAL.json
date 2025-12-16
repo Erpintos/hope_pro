@@ -1,0 +1,30 @@
+{
+  "AUC": 0.939584651837868,
+  "F1_at_0.5": 0.2843288516640952,
+  "best_threshold": 0.16333333333333333,
+  "best_F1": 0.41220478216224143,
+  "n_samples": 4483607,
+  "class_counts": {
+    "0": 4467219,
+    "1": 16388
+  },
+  "features": [
+    "duration_sec",
+    "energy",
+    "vf_ratio",
+    "vt_ratio",
+    "low_ratio",
+    "hf_ratio"
+  ],
+  "sources": [
+    "CUDB",
+    "FANTASIA",
+    "HARD_200_207",
+    "INCART",
+    "LTAFDB",
+    "MITBIH",
+    "NSRDB",
+    "SDDB",
+    "VFDB"
+  ]
+}

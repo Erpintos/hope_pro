@@ -1,0 +1,3972 @@
+"""
+brain_rules_v10.py
+
+Cerebro fisiológico del DEA:
+- Evalúa métricas físicas (SQI, LPM, df_hz, spec_power, etc.)
+- Aplica vetos duros (SQI muy bajo, RPM muy alto, etc.)
+- Devuelve un cerebro_score (0-1) y banderas de decisión.
+- Se fusiona luego con la IA (RF+CNN) con pesos 70/30 aprox.
+"""
+
+from __future__ import annotations
+from dataclasses import dataclass, asdict
+from typing import Dict, Any, List, Tuple
+
+
+# ============================
+# DEBUG / ESTRUCTURAS
+# ============================
+
+@dataclass
+class BrainDebug:
+    """Info de depuración del cerebro en una ventana."""
+    scores: Dict[str, float]
+    veto_brain: bool
+    permitir_shock: bool
+    flags_rojas: List[str]
+    bloques: Dict[str, float]
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+# ============================
+# 1. FUNCIONES DE PUNTAJE
+# ============================
+
+def score_sqi(sqi: float) -> Tuple[float, bool, bool, List[str]]:
+    """
+    Puntuación SQI y vetos asociados.
+
+    Reglas acordadas:
+      - SQI < 0.30  → VETO absoluto, NO_SHOCK, score muy negativo.
+      - 0.30–0.50   → señal muy pobre: NO se permite SHOCK (aunque se siga analizando).
+      - 0.50–0.70   → señal dudosa: penalización ligera.
+      - >0.70       → señal buena: neutro / ligera ayuda, pero NO obliga a shock.
+
+    Devuelve:
+      score_sqi, veto_brain, permitir_shock, flags_rojas
+    """
+    flags: List[str] = []
+    veto = False
+    permitir_shock = True
+
+    if sqi is None:
+        # Sin SQI, mejor ser conservador pero no vetar duro.
+        return 0.0, False, True, ["SQI_MISSING"]
+
+    # 1) VETO duro
+    if sqi < 0.30:
+        veto = True
+        permitir_shock = False
+        flags.append("SQI_VERY_LOW_VETO")
+        # Score muy negativo, pero en la práctica el veto manda.
+        return -5.0, veto, permitir_shock, flags
+
+    # 2) Señal muy pobre: NO se permite shock
+    if 0.30 <= sqi < 0.50:
+        permitir_shock = False
+        flags.append("SQI_LOW_NO_SHOCK")
+        # Penalizamos bastante pero no tanto como un veto absoluto
+        return -3.0, veto, permitir_shock, flags
+
+    # 3) Señal dudosa: ligera penalización
+    if 0.50 <= sqi < 0.70:
+        flags.append("SQI_MEDIUM_PENALTY")
+        return -1.0, veto, permitir_shock, flags
+
+    # 4) Señal buena: neutro / ligera ayuda
+    # No queremos que un SQI alto fuerce un shock, solo que deje de estorbar.
+    if 0.70 <= sqi <= 0.90:
+        return 0.0, veto, permitir_shock, flags
+
+    # 5) Señal excelente ~1.0: pequeño bonus
+    if sqi > 0.90:
+        return 0.5, veto, permitir_shock, flags
+
+    return 0.0, veto, permitir_shock, flags
+
+
+# =====================================================
+# LPM – SEMÁFORO CLÍNICO + FIABILIDAD (GILBERT / AC / CUMSUM)
+# =====================================================
+
+def _score_lpm_clinico(lpm: float) -> int:
+    """
+    Puntuación 'clínica' pura según latidos por minuto.
+    NO tiene en cuenta si el LPM es fiable o no.
+    """
+    if lpm <= 0 or not np.isfinite(lpm):
+        return 0
+
+    if lpm < 40:
+        return -3          # Bradicardia extrema
+    elif lpm < 60:
+        return -2          # Bradicardia
+    elif lpm < 100:
+        return -1          # Normal
+    elif lpm < 150:
+        return 0           # Taquicardia sinusal / SVT
+    elif lpm < 180:
+        return +1          # Zona peligrosa
+    elif lpm < 250:
+        return +2          # TV monomórfica típica
+    else:
+        return +3          # FV / TV muy rápida
+
+
+def _lpm_confianza(lpm_gilbert=None,
+                   lpm_autocorr=None,
+                   lpm_cumsum=None) -> float:
+    """
+    Calcula cuánta confianza tenemos en el LPM estimado,
+    según lo coherentes que sean las 3 vías:
+      - Gilbert
+      - Autocorrelación
+      - Cumsum / peak-picking
+
+    Devuelve un factor en [0.0, 1.0]:
+      ~0.2–0.3  → rojo (poca confianza)
+      ~0.5–0.7  → amarillo (media)
+      ~0.8–0.95 → verde (alta)
+    """
+    vals = {
+        "gilbert":  lpm_gilbert,
+        "autocorr": lpm_autocorr,
+        "cumsum":   lpm_cumsum,
+    }
+
+    # Filtramos los métodos válidos (>0 y finitos)
+    usados = [v for v in vals.values()
+              if v is not None and np.isfinite(v) and v > 0]
+
+    n = len(usados)
+    if n == 0:
+        # Sin info → no nos fiamos
+        return 0.0
+    if n == 1:
+        # Solo una fuente → confianza baja-media
+        return 0.4
+
+    v = np.array(usados, dtype=float)
+    m = float(v.mean())
+    if m <= 0:
+        return 0.3
+
+    # Diferencia relativa máxima respecto a la media
+    diff_rel = np.abs(v - m) / m
+    max_diff = float(diff_rel.max())
+
+    # Si están muy de acuerdo (max_diff≈0) → conf ~0.95
+    # Si discrepan mucho → cae hacia 0.3
+    conf = 0.95 - 2.0 * max_diff
+    conf = float(max(0.3, min(0.95, conf)))
+    return conf
+
+
+def score_lpm(lpm: float,
+              lpm_gilbert=None,
+              lpm_autocorr=None,
+              lpm_cumsum=None):
+    """
+    Devuelve:
+      - score_lpm_final: puntuación ya ponderada por fiabilidad
+      - score_clinico:   puntuación 'pura' por rango de LPM
+      - conf_lpm:        factor de confianza [0,1]
+
+    Uso típico dentro del cerebro:
+        base, clin, conf = score_lpm(...)
+        total += base
+    """
+    score_clin = _score_lpm_clinico(lpm)
+    conf = _lpm_confianza(lpm_gilbert, lpm_autocorr, lpm_cumsum)
+    score_final = score_clin * conf
+    return score_final, score_clin, conf
+    """
+    Puntuación por latidos por minuto (LPM).
+
+    Tabla acordada:
+
+      LPM        Interpretación                          Puntos SHOCK
+      < 40       Bradicardia extrema / casi asistolia      -3
+      40–60      Bradicardia                               -2
+      60–100     Normal                                    -1
+      100–150    Taquicardia sinusal / SVT                 0
+      150–180    Zona peligrosa                            +1
+      > 180      Muy sospechoso TV/FV                      +3
+    """
+    flags: List[str] = []
+
+    if lpm is None or lpm <= 0:
+        return 0.0, ["LPM_MISSING"]
+
+    if lpm < 40:
+        flags.append("LPM_BRADICARDIA_EXTREMA")
+        return -3.0, flags
+
+    if 40 <= lpm < 60:
+        flags.append("LPM_BRADICARDIA")
+        return -2.0, flags
+
+    if 60 <= lpm <= 100:
+        flags.append("LPM_NORMAL")
+        return -1.0, flags
+
+    if 100 < lpm <= 150:
+        flags.append("LPM_TAQ_SINUSAL_SVT")
+        return 0.0, flags
+
+    if 150 < lpm <= 180:
+        flags.append("LPM_ZONA_PELIGROSA")
+        return +1.0, flags
+
+    # > 180
+    flags.append("LPM_MUY_SOSPECHOSO_TV_FV")
+    return +3.0, flags
+
+
+# ===== STUBS PARA EL RESTO (los iremos afinando) =====
+
+import numpy as np
+
+def score_df_hz_continuo(df_hz):
+    """
+    Puntaje continuo de peligro en función de df_hz (Hz).
+
+    Curva:
+      - <1 Hz       → muy negativo (bradi / asistolia)
+      - 1–2.5 Hz    → poco peligro (sinusal / SVT)
+      - 2.5–3.5 Hz  → zona gris (0)
+      - 3.5–5 Hz    → sube
+      - 5–7 Hz      → pico máximo de peligro
+      - 7–8 Hz      → sigue alto pero bajando
+      - >8–9 Hz     → se desploma (ruido)
+      - >9–12 Hz    → muy negativo (artefacto)
+    """
+    if df_hz is None or not np.isfinite(df_hz) or df_hz <= 0:
+        return 0.0
+
+    # Puntos de control (Hz)
+    x_puntos = [
+        0.0,  # fuera de juego
+        1.0,  # bradi extrema
+        2.5,  # sinusal / SVT baja
+        3.5,  # zona gris
+        5.0,  # TV/FV
+        7.0,  # pico FV
+        8.0,  # límite superior FV
+        9.0,  # inicio ruido
+        12.0  # ruido claro
+    ]
+
+    # Puntaje asociado
+    y_puntos = [
+        -3.0,  # 0 Hz
+        -3.0,  # 1 Hz
+        -1.0,  # 2.5 Hz
+         0.0,  # 3.5 Hz
+         2.5,  # 5 Hz
+         3.0,  # 7 Hz (máx)
+         2.0,  # 8 Hz
+        -4.0,  # 9 Hz
+        -5.0,  # 12 Hz
+    ]
+
+    score = np.interp(df_hz, x_puntos, y_puntos)
+    return float(score)
+
+
+def score_df_hz(df_hz: float) -> Tuple[float, List[str]]:
+    """
+    Frecuencia dominante en Hz (0.5–12 Hz aprox).
+
+      Frec (Hz)     Ritmo típico                      Puntos SHOCK
+      < 1.0         Bradicardia / asistolia             -3
+      1.0–1.7       Ritmo sinusal normal                -2
+      1.7–2.5       Taquicardia sinusal / SVT           -1
+      2.5–3.5       Flutter / TV lenta                   0  (zona gris)
+      3.5–5.0       TV rápida / VFL                     +2
+      5.0–8.0       FV típica                           +3
+      > 8.0         Ruido alta frecuencia               -3
+    """
+    flags: List[str] = []
+
+    if df_hz is None or df_hz <= 0:
+        return 0.0, ["DF_MISSING"]
+
+    if df_hz < 1.0:
+        flags.append("DF_BRADY_ASISTOLIA")
+        return -3.0, flags
+
+    if 1.0 <= df_hz < 1.7:
+        flags.append("DF_SINUSAL_NORMAL")
+        return -2.0, flags
+
+    if 1.7 <= df_hz < 2.5:
+        flags.append("DF_TAQ_SINUSAL_SVT")
+        return -1.0, flags
+
+    if 2.5 <= df_hz < 3.5:
+        flags.append("DF_ZONA_GRIS_TV_LENTA")
+        return 0.0, flags
+
+    if 3.5 <= df_hz < 5.0:
+        flags.append("DF_TV_RAPIDA_VFL")
+        return +2.0, flags
+
+    if 5.0 <= df_hz <= 8.0:
+        flags.append("DF_FV_TIPICA")
+        return +3.0, flags
+
+    flags.append("DF_RUIDO_ALTA_FRECUENCIA")
+    return -3.0, flags
+
+
+ import numpy as np
+from scipy.signal import welch
+
+# =========================================
+# 1) CÁLCULO ESPECTRAL: SPEC_POWER_4_10
+# =========================================
+
+def compute_spec_power_4_10(ecg_window, fs):
+    """
+    Calcula el % de potencia espectral en banda 4–10 Hz
+    usando Welch (estable y clínicamente razonable).
+
+    Devuelve:
+        spec_power_4_10 (float, en % de 0 a 100)
+        np.nan si la ventana es demasiado corta o inválida.
+    """
+    if ecg_window is None:
+        return np.nan
+
+    ecg_window = np.asarray(ecg_window, dtype=float)
+    if ecg_window.size < fs:  # menos de 1 s de señal → no fiable
+        return np.nan
+
+    # Welch para PSD estable
+    freqs, psd = welch(
+        ecg_window,
+        fs=fs,
+        window="hann",
+        nperseg=min(ecg_window.size, int(fs * 2)),  # hasta 2 s por segmento
+        noverlap=int(fs),                           # solape 50% si se puede
+        detrend="constant",
+        scaling="density"
+    )
+
+    # Potencia total (integral PSD)
+    total_power = np.trapz(psd, freqs)
+    if total_power <= 0 or not np.isfinite(total_power):
+        return 0.0
+
+    # Potencia en banda 4–10 Hz
+    band_mask = (freqs >= 4.0) & (freqs <= 10.0)
+    if not np.any(band_mask):
+        return 0.0
+
+    band_power = np.trapz(psd[band_mask], freqs[band_mask])
+
+    spec_power_4_10 = (band_power / total_power) * 100.0
+    return float(max(0.0, min(100.0, spec_power_4_10)))
+
+
+# =========================================
+# 2) PUNTUACIÓN SPEC_POWER (CON CONTEXTO)
+# =========================================
+
+def _score_spec_power_high_case(spec_power_4_10, df_hz, sqi, amp_ptp):
+    """
+    Maneja el caso especial spec_power_4_10 > 90%.
+    Usa contexto (df_hz, SQI, amplitud) para decidir
+    si es FV intensa real, ruido, o métrica no confiable.
+    """
+    flags = []
+
+    # Caso A: FV real intensa (raro, pero posible)
+    if (
+        sqi is not None and sqi > 0.8 and
+        df_hz is not None and 3.5 <= df_hz <= 8.0 and
+        amp_ptp is not None and amp_ptp > 0.5
+    ):
+        flags.append("FV_INTENSE_REAL")
+        return +3, flags
+
+    # Caso B: Ruido de alta frecuencia (demasiado rápido para ser corazón)
+    if df_hz is not None and df_hz > 10.0:
+        flags.append("HIGH_FREQ_NOISE")
+        return -2, flags
+
+    # Caso C: Calidad mala → no nos fiamos de SPEC_POWER
+    if sqi is not None and sqi < 0.6:
+        flags.append("LOW_SQI_IGNORE_SPEC")
+        return 0, flags  # ni suma ni resta
+
+    # Caso D: Resto → sospechoso, pero no decisivo
+    flags.append("SUSPICIOUS_HIGH_POWER_NEEDS_CONTEXT")
+    return +1, flags
+
+
+def score_spec_power(spec_power_4_10, df_hz=None, sqi=None, amp_ptp=None):
+    """
+    Puntuación de SPEC_POWER en 4–10 Hz, con contexto.
+
+    Entrada:
+        spec_power_4_10 : % (0–100)
+        df_hz           : frecuencia dominante (Hz) o None
+        sqi             : 0–1 (calidad de señal) o None
+        amp_ptp         : amplitud pico-pico (mV) o unidades proporcionales
+
+    Devuelve:
+        score   : int (negativo → favorece NO_SHOCK, positivo → favorece SHOCK)
+        flags   : lista de etiquetas de contexto (strings)
+    """
+    flags = []
+
+    if spec_power_4_10 is None or not np.isfinite(spec_power_4_10):
+        return 0, ["SPEC_MISSING"]
+
+    sp = float(spec_power_4_10)
+
+    # 🚨 CASO ESPECIAL: > 90% → paradoja → SIEMPRE contexto
+    if sp > 90.0:
+        score, extra = _score_spec_power_high_case(sp, df_hz, sqi, amp_ptp)
+        return int(score), extra
+
+    # 📊 TABLA BASE 0–90%
+    # <10 %: sin energía de FV (sinusal / asistolia)
+    if sp < 10.0:
+        flags.append("VERY_LOW_FV_POWER")
+        return -2, flags
+
+    # 10–30 %: ritmos organizados rápidos (SVT, flutter, TV lenta)
+    if sp < 30.0:
+        flags.append("LOW_FV_POWER_ORG_RHYTHM")
+        return -1, flags
+
+    # 30–50 %: zona gris FV/TV
+    if sp < 50.0:
+        flags.append("MID_FV_POWER_GRAY_ZONE")
+        return +1, flags
+
+    # 50–70 %: FV / TV rápida probable
+    if sp < 70.0:
+        flags.append("HIGH_FV_POWER_POSSIBLE_SHOCK")
+        return +2, flags
+
+    # 70–90 %: FV fuerte probable (pero ojo con artefacto)
+    flags.append("VERY_HIGH_FV_POWER_CHECK_OTHER_BLOCKS")
+    return +3, flags
+
+
+# =========================================
+# 3) BLOQUE ENERGÍA (OPCIONAL)
+# =========================================
+
+def bloque_energia_spec(ecg_window, fs, df_hz=None, sqi=None, amp_ptp=None):
+    """
+    BLOQUE_ENERGIA:
+      - Calcula spec_power_4_10.
+      - Asigna score según tablas y contexto.
+      - Devuelve todo lo que el cerebro necesita.
+
+    Útil para integrarlo en brain_rules_v10.
+    """
+    spec_power_4_10 = compute_spec_power_4_10(ecg_window, fs)
+    score, flags = score_spec_power(spec_power_4_10, df_hz=df_hz, sqi=sqi, amp_ptp=amp_ptp)
+
+    return {
+        "spec_power_4_10": float(spec_power_4_10) if np.isfinite(spec_power_4_10) else np.nan,
+        "score_spec_power": int(score),
+        "spec_flags": flags,
+    }
+
+
+import numpy as np
+from scipy.signal import welch
+
+# =========================================
+# 1) AMPLITUD PICO-PICO ROBUSTA (mV)
+# =========================================
+
+def compute_amp_ptp_mv(ecg_window):
+    """
+    Amplitud pico-pico robusta (mV si la señal está en mV).
+    Usa percentiles 1–99 para ignorar picos aislados.
+    """
+    w = np.asarray(ecg_window, dtype=float)
+
+    if w.size == 0 or not np.isfinite(w).all():
+        return np.nan
+
+    # Ignoramos el 1 % más bajo y el 1 % más alto (outliers)
+    p_low, p_high = np.percentile(w, [1.0, 99.0])
+    ptp = p_high - p_low
+
+    amp_ptp_mv = max(0.0, float(ptp))
+    return amp_ptp_mv
+
+
+# =========================================
+# 2) SCORE DE AMPLITUD PARA EL CEREBRO
+# =========================================
+
+def score_amp_ptp_mv(amp_mv: float) -> int:
+    """
+    Puntuación de amplitud.
+    Negativo empuja a NO_SHOCK, positivo empuja a SHOCK.
+    Nunca decide sola.
+    """
+    if not np.isfinite(amp_mv) or amp_mv <= 0:
+        return 0
+
+    # < 0.10 mV: asistolia / casi línea plana
+    if amp_mv < 0.10:
+        return -3
+
+    # 0.10–0.30 mV: FV fina o señal muy débil
+    if amp_mv < 0.30:
+        return -2
+
+    # 0.30–1.50 mV: amplitud normal / razonable
+    if amp_mv < 1.50:
+        return +1
+
+    # > 1.50 mV: amplitud muy alta (QRS fuerte o artefacto)
+    # no regalamos más puntos por ser enorme
+    return +1yth6
+
+
+import numpy as np
+from scipy.signal import find_peaks, welch
+
+# ============================================
+# 1. INSTABILITY PRINCIPAL: CV DE RR
+# ============================================
+
+def compute_rr_instability(ecg_window: np.ndarray, fs: int) -> float:
+    """
+    Inestabilidad basada en Coeficiente de Variación (CV) de intervalos R-R.
+    Métrica principal para FV vs TV/NSR.
+    """
+    w = np.asarray(ecg_window, dtype=float)
+
+    if w.size < fs or not np.isfinite(w).all():
+        return np.nan
+
+    # Umbral adaptativo simple
+    min_height = np.percentile(np.abs(w), 75)
+
+    # Evita contar doble latido por ruido (≥200 ms)
+    peaks, _ = find_peaks(
+        np.abs(w),
+        height=min_height,
+        distance=int(fs * 0.20)
+    )
+
+    # Necesitamos al menos 3 picos (2 RR)
+    if len(peaks) < 3:
+        return np.nan
+
+    rr_intervals = np.diff(peaks)
+
+    mean_rr = np.mean(rr_intervals)
+    std_rr = np.std(rr_intervals)
+
+    if mean_rr <= 0:
+        return np.nan
+
+    cv = std_rr / mean_rr
+    return float(cv)
+
+
+# ============================================
+# 2. FALLBACK ESPECTRAL CUANDO NO HAY RR
+# ============================================
+
+def instability_by_spectral_variability(ecg_window: np.ndarray, fs: int) -> float:
+    """
+    Se usa solo cuando no hay RR fiables (FV caótica).
+    Mide ancho de banda espectral normalizado.
+    """
+    w = np.asarray(ecg_window, dtype=float)
+
+    if w.size < fs:
+        return 0.0
+
+    f, Pxx = welch(w, fs=fs, nperseg=min(512, len(w)))
+    mask = (f >= 2.0) & (f <= 20.0)
+
+    if not np.any(mask) or np.sum(Pxx[mask]) == 0:
+        return 0.0
+
+    P = Pxx[mask]
+    F = f[mask]
+
+    mean_freq = np.sum(F * P) / np.sum(P)
+    var = np.sum(((F - mean_freq) ** 2) * P) / np.sum(P)
+    bandwidth = np.sqrt(max(0.0, var))
+
+    # Normalizamos a rango 0–1
+    return min(1.0, bandwidth / 5.0)
+
+
+# ============================================
+# 3. INSTABILITY FINAL V10 (0–10)
+# ============================================
+
+def compute_instability(ecg_window: np.ndarray, fs: int = 250) -> float:
+    """
+    Instability V10:
+      - Usa RR + CV cuando es posible
+      - Si no hay RR fiables → fallback espectral
+      - Devuelve rango 0–10
+    """
+    cv = compute_rr_instability(ecg_window, fs)
+
+    if np.isfinite(cv):
+        # Escalar CV a 0–10 (CV típico 0–1)
+        return float(np.clip(cv * 10.0, 0.0, 10.0))
+
+    # Fallback espectral
+    spec_inst = instability_by_spectral_variability(ecg_window, fs)
+    return float(np.clip(spec_inst * 10.0, 0.0, 10.0))
+
+
+# ============================================
+# 4. SCORE CLÍNICO DE INSTABILITY (BLOQUE CAOS)
+# ============================================
+
+def score_instability(instability_value: float) -> int:
+    """
+    Puntuación clínica V10 para el BLOQUE CAOS.
+
+    0–2   → Muy estable (NSR, TV monomórfica)    → -2
+    2–4   → Estable                              → -1
+    4–6   → Inestable (TV polimórfica)           → +1
+    6–8   → Muy inestable (FV probable)          → +2
+    8–10  → Caos extremo (FV clara)              → +3
+    """
+    if not np.isfinite(instability_value):
+        return 0
+
+    if instability_value < 2.0:
+        return -2
+    elif instability_value < 4.0:
+        return -1
+    elif instability_value < 6.0:
+        return +1
+    elif instability_value < 8.0:
+        return +2
+    else:
+        return +3
+
+
+# ============================================
+# 5. BLOQUE CAOS V10 COMPLETO
+# ============================================
+
+def bloque_caos(ecg_window: np.ndarray, fs: int = 250) -> dict:
+    """
+    BLOQUE_CAOS V10.
+    Devuelve:
+      - instability (0–10)
+      - score_instability
+      - score_caos (para suma global del cerebro)
+    """
+    instability_val = compute_instability(ecg_window, fs)
+    score_inst = score_instability(instability_val)
+
+    return {
+        "instability": float(instability_val),
+        "score_instability": int(score_inst),
+        "score_caos": int(score_inst),
+    }
+
+
+def score_sdnn(sdnn_ms):
+    if not np.isfinite(sdnn_ms) or sdnn_ms <= 0:
+        return 0
+
+    if sdnn_ms < 20.0:
+        # Metrónomo total: NSR muy rígido o TV monomórfica.
+        # No distinguimos aquí TV vs NSR: eso lo hace la FRECUENCIA.
+        return -1      # “ritmo muy organizado”
+    elif sdnn_ms < 60.0:
+        return 0       # normal / ligeramente rígido
+    elif sdnn_ms < 150.0:
+        return 0       # variabilidad normal → no toca mucho
+    else:
+        return +1      # caos temporal → refuerzo suave a SHOCK
+
+
+def score_sampen(sampen: float) -> Tuple[float, List[str]]:
+    """
+    SampEn (entropía de la señal).
+
+    TODO: aplicar tabla:
+      <0.3, 0.3-0.7, 0.7-1.2, 1.2-1.7, >1.7
+    """
+    flags: List[str] = []
+    if sampen is None:
+        return 0.0, ["SAMPEN_MISSING"]
+    return 0.0, flags
+
+
+def score_rpm(rpm: float) -> Tuple[float, bool, List[str]]:
+    """
+    Respiraciones por minuto estimadas desde el ECG.
+
+    Tabla que acordamos para respiración:
+      - 0–4    → apnea / paro respiratorio (alarma, pero cuidado)
+      - 4–8    → bradipnea
+      - 8–20   → normopnea (neutro)
+      - 20–40  → taquipnea (puede meter artefacto, penaliza)
+      - >40    → taquipnea extrema / jadeo → artefacto severo → VETO
+
+    Devuelve:
+      score_rpm, veto_brain, flags_rojas
+    """
+    flags: List[str] = []
+    veto = False
+
+    if rpm is None or rpm < 0:
+        return 0.0, veto, ["RPM_MISSING"]
+
+    if rpm > 40:
+        # Artefacto severo → señal inútil
+        veto = True
+        flags.append("RPM_VERY_HIGH_VETO")
+        return -5.0, veto, flags
+
+    if 20 < rpm <= 40:
+        flags.append("RPM_TAQUIPNEA")
+        return -1.5, veto, flags
+
+    if 8 <= rpm <= 20:
+        flags.append("RPM_NORMOPNEA")
+        return 0.0, veto, flags
+
+    if 4 <= rpm < 8:
+        flags.append("RPM_BRADIPNEA")
+        return 0.0, veto, flags
+
+    # 0–4: apnea / paro respiratorio → no vetamos, pero lo marcamos
+    flags.append("RPM_APNEA")
+    return 0.0, veto, flags
+
+
+def score_coherence_df_lpm(df_hz: float,
+                           lpm: float,
+                           conf_lpm: float,
+                           sqi: float):
+    """
+    Coherencia entre:
+      - df_hz  → frecuencia dominante del espectro (Hz)
+      - lpm    → latidos por minuto estimados
+    Usa también:
+      - conf_lpm ∈ [0,1] → fiabilidad del LPM (Gilbert/AC/Cumsum)
+      - sqi ∈ [0,1]      → calidad de señal
+
+    Devuelve:
+      - score_coh: contribución al cerebro_score (típicamente [-2, +1])
+      - estado: 'SIN_DATOS' | 'COHERENTE' | 'DUDOSA' | 'INCOHERENTE'
+    """
+
+    # Si no hay datos razonables, no aporta nada
+    if df_hz <= 0 or lpm <= 0 or not np.isfinite(df_hz) or not np.isfinite(lpm):
+        return 0.0, "SIN_DATOS"
+
+    # LPM teórico desde df_hz
+    lpm_df = df_hz * 60.0
+
+    # Diferencia relativa
+    denom = max(lpm_df, lpm, 1.0)
+    diff_rel = abs(lpm_df - lpm) / denom  # 0 → idénticos, 1 → 100% diferencia
+
+    # Semáforo clínico de coherencia
+    if diff_rel <= 0.25:
+        # Muy coherentes (verde)
+        return +1.0, "COHERENTE"
+
+    if diff_rel <= 0.6:
+        # Zona gris: no ayuda ni estorba
+        return 0.0, "DUDOSA"
+
+    # diff_rel > 0.6 → incoherencia fuerte
+    # Solo penalizamos si además:
+    #   - la señal es buena
+    #   - y el LPM es bastante fiable
+    if sqi >= 0.7 and conf_lpm >= 0.7:
+        # Incoherencia seria en buena señal
+        return -2.0, "INCOHERENTE"
+
+    # Si la calidad/fiabilidad no acompaña, no nos fiamos de la incoherencia
+    return 0.0, "DUDOSA"
+
+    """
+    Coherencia entre LPM y df_hz.
+    Versión conservadora: NUNCA se usa como veto directo de shock.
+    Solo como penalización ligera si todo parece muy incoherente.
+
+    Idea básica:
+      - Calculamos lpm_teorico = df_hz * 60
+      - Si SQI es buena y la diferencia es brutal → restamos un poco.
+    """
+    flags: List[str] = []
+
+    if lpm is None or lpm <= 0 or df_hz is None or df_hz <= 0:
+        return 0.0, ["COH_MISSING"]
+
+    # Si la señal es mala, ni miramos coherencia.
+    if sqi is not None and sqi < 0.7:
+        return 0.0, ["COH_IGNORADA_SQI_BAJO"]
+
+    lpm_teorico = df_hz * 60.0
+    ratio = lpm_teorico / max(lpm, 1.0)
+
+    # Si la diferencia es brutal (>150%), ligera penalización
+    if ratio > 2.5 or ratio < 0.4:
+        flags.append("COH_INCOHERENCIA_EXTREMA")
+        return -1.0, flags
+
+    # Coherencia razonable → neutro / ligera ayuda
+    flags.append("COH_BUENA")
+    return 0.5, flags
+
+
+# ============================
+# 2. CEREBRO GLOBAL (BLOQUES)
+# ============================
+
+def brain_score(metrics: Dict[str, float]) -> Tuple[float, bool, bool, BrainDebug]:
+    """
+    Calcula la nota global del cerebro (0–1 aprox) y vetos.
+
+    metrics debe contener (cuando los tengas):
+      sqi, lpm, df_hz, spec_power, amp_ptp, instability,
+      sdnn, sampen, rpm
+
+    Devuelve:
+      cerebro_score (0–1),
+      veto_brain (bool),
+      permitir_shock (bool),
+      debug (BrainDebug)
+    """
+    sqi = metrics.get("sqi", None)
+    lpm = metrics.get("lpm", None)
+    df_hz = metrics.get("df_hz", None)
+    spec_power = metrics.get("spec_power", None)
+    amp_ptp = metrics.get("amp_ptp", None)
+    instability = metrics.get("instability", None)
+    sdnn = metrics.get("sdnn", None)
+    sampen = metrics.get("sampen", None)
+    rpm = metrics.get("rpm", None)
+
+    scores: Dict[str, float] = {}
+    flags_rojas: List[str] = []
+    veto_brain = False
+    permitir_shock = True
+
+    # ---- SQI ----
+    s_sqi, veto_sqi, perm_sqi, flags_sqi = score_sqi(sqi)
+    scores["sqi"] = s_sqi
+    flags_rojas.extend(flags_sqi)
+    if veto_sqi:
+        veto_brain = True
+    if not perm_sqi:
+        permitir_shock = False
+
+    # ---- RPM ----
+    s_rpm, veto_rpm, flags_rpm = score_rpm(rpm)
+    scores["rpm"] = s_rpm
+    flags_rojas.extend(flags_rpm)
+    if veto_rpm:
+        veto_brain = True
+        permitir_shock = False
+
+    # ---- LPM ----
+    s_lpm, flags_lpm = score_lpm(lpm)
+    scores["lpm"] = s_lpm
+    flags_rojas.extend(flags_lpm)
+
+    # ---- df_hz ----
+    s_df, flags_df = score_df_hz(df_hz)
+    scores["df_hz"] = s_df
+    flags_rojas.extend(flags_df)
+
+    # ---- spec_power ----
+    s_spec, flags_spec = score_spec_power(spec_power)
+    scores["spec_power"] = s_spec
+    flags_rojas.extend(flags_spec)
+
+    # ---- amp_ptp ----
+    s_amp, flags_amp, veto_amp = score_amp_ptp(amp_ptp)
+    scores["amp_ptp"] = s_amp
+    flags_rojas.extend(flags_amp)
+    if veto_amp:
+        veto_brain = True
+        permitir_shock = False
+
+    # ---- instability ----
+    s_inst, flags_inst = score_instability(instability)
+    scores["instability"] = s_inst
+    flags_rojas.extend(flags_inst)
+
+    # ---- sdnn ----
+    s_sdnn, flags_sdnn = score_sdnn(sdnn)
+    scores["sdnn"] = s_sdnn
+    flags_rojas.extend(flags_sdnn)
+
+    # ---- sampen ----
+    s_samp, flags_samp = score_sampen(sampen)
+    scores["sampen"] = s_samp
+    flags_rojas.extend(flags_samp)
+
+    # ---- coherencia LPM-Hz ----
+    s_coh, flags_coh = score_coherencia_lpm_hz(lpm, df_hz, sqi)
+    scores["coherencia_lpm_hz"] = s_coh
+    flags_rojas.extend(flags_coh)
+
+    # ======================
+    # BLOQUES (muy simple)
+    # ======================
+
+    # Bloque señal: SQI + RPM
+    bloque_senal = s_sqi + s_rpm
+
+    # Bloque ritmo: LPM + df_hz
+    bloque_ritmo = s_lpm + s_df
+
+    # Bloque energía: spec_power + amp_ptp
+    bloque_energia = s_spec + s_amp
+
+    # Bloque caos: instability + sampen
+    bloque_caos = s_inst + s_samp
+
+    # Bloque variabilidad: sdnn
+    bloque_variab = s_sdnn
+
+    bloques = {
+        "senal": bloque_senal,
+        "ritmo": bloque_ritmo,
+        "energia": bloque_energia,
+        "caos": bloque_caos,
+        "variabilidad": bloque_variab,
+    }
+
+    # Score bruto: suma de todos los scores
+    score_bruto = sum(scores.values())
+
+    # Normalización muy simple a [0, 1] (para empezar):
+    # supondremos rango [-20, +20] aprox → mapeamos linealmente
+    cerebro_score = (score_bruto + 20.0) / 40.0
+    cerebro_score = max(0.0, min(1.0, cerebro_score))
+
+    debug = BrainDebug(
+        scores=scores,
+        veto_brain=veto_brain,
+        permitir_shock=permitir_shock,
+        flags_rojas=flags_rojas,
+        bloques=bloques,
+    )
+
+    return cerebro_score, veto_brain, permitir_shock, debug
+
+# ============================================================
+# 2) SCORE QRS_width (TABLA CERRADA DE MORFOLOGÍA)
+# ============================================================
+
+def _score_qrs_width(qrs_ms: Optional[float]) -> (int, bool):
+    """
+    Puntuación por morfología QRS + flag de 'candidato ventricular'.
+
+    Devuelve:
+      score_morfologia: int
+      is_ventricular_candidate: bool
+    """
+    if qrs_ms is None or not math.isfinite(qrs_ms) or qrs_ms <= 0:
+        # No sabemos → no suma ni resta, tampoco marcamos ventricular seguro
+        return 0, False
+
+    if qrs_ms < 80.0:
+        # Muy estrecho → casi seguro supraventricular
+        return -3, False
+    elif qrs_ms < 100.0:
+        # Estrecho → SVT / sinusal rápida
+        return -2, False
+    elif qrs_ms < 120.0:
+        # Borderline, no apoyamos shock pero tampoco lo hundimos
+        return 0, False
+    elif qrs_ms < 160.0:
+        # Ancho típico de TV
+        return +2, True
+    else:
+        # Muy ancho, casi seguro foco ventricular / conducción aberrante
+        return +3, True
+
+
+# ============================
+# 3. FUSIÓN CEREBRO + IA (70/30)
+# ============================
+mezcla
+# ============================================================
+# 3) EJEMPLO DE BLOQUES + FUSIÓN CEREBRO (SIN IA)
+# ============================================================
+
+def brain_blocks_score(m: BrainMetrics) -> Dict[str, Any]:
+    """
+    Calcula:
+      - score_total_cerebro (solo reglas)
+      - detalle por bloque (ritmo, morfología, etc.)
+      - flag de veto por calidad (SQI/rpm/asistolia)
+      - flag ventricular (por QRS ancho)
+    """
+    detail: Dict[str, Any] = {}
+
+    # 0) VETOS DUROS POR SEÑAL / CALIDAD
+    veto = False
+    veto_reason = []
+
+    # SQI como “reina” de la señal
+    if m.sqi < 0.30:
+        veto = True
+        veto_reason.append("SQI<0.30 (señal inútil)")
+
+    # Respiración extrema → artefacto grave
+    if m.rpm is not None and m.rpm > 40:
+        veto = True
+        veto_reason.append("RPM>40 (artefacto respiratorio grave)")
+
+    # Amplitud casi cero → asistolia / electrodo suelto
+    if m.amp_ptp_mv is not None and m.amp_ptp_mv < 0.2:
+        veto = True
+        veto_reason.append("amp_ptp<0.2mV (asistolia/electrodo)")
+
+    # 1) BLOQUE RITMO (df_hz + LPM)
+    score_ritmo = 0
+
+    # df_hz
+    score_df = _score_df_hz(m.df_hz)
+    score_ritmo += score_df
+    detail["df_hz_score"] = score_df
+
+    # LPM (usando la tabla que ya cerramos contigo)
+    def _score_lpm(lpm: Optional[float]) -> int:
+        if lpm is None or not math.isfinite(lpm) or lpm <= 0:
+            return 0
+        if lpm < 40:
+            return -3      # bradicardia extrema
+        elif lpm < 60:
+            return -2      # bradicardia
+        elif lpm < 100:
+            return -1      # normal
+        elif lpm < 150:
+            return 0       # taqui sinusal / SVT
+        elif lpm < 180:
+            return +1      # zona peligrosa
+        elif lpm < 250:
+            return +2      # TV monomórfica típica
+        else:
+            return +3      # FV / TV muy rápida
+
+    score_lpm = _score_lpm(m.lpm)
+    score_ritmo += score_lpm
+    detail["lpm_score"] = score_lpm
+
+    detail["score_ritmo"] = score_ritmo
+
+    # 2) BLOQUE MORFOLOGÍA (QRS ancho/estrecho)
+    score_morf, is_vent = _score_qrs_width(m.qrs_width_ms)
+    detail["score_morfologia"] = score_morf
+    detail["is_ventricular_candidate"] = is_vent
+
+    # 3) AQUÍ IRÍAN TUS OTROS BLOQUES (ENERGÍA, CAOS, VARIABILIDAD...)
+    #    Por ahora ponemos 0 para que lo puedas ir rellenando.
+    score_energia = 0      # spec_power_4_10 + amp_ptp_mv, etc.
+    score_caos    = 0      # instability + SampEn
+    score_senal   = 0      # refinando con SQI, etc.
+    score_var     = 0      # SDNN, etc.
+
+    detail["score_energia"] = score_energia
+    detail["score_caos"] = score_caos
+    detail["score_senal"] = score_senal
+    detail["score_var"]   = score_var
+
+    # 4) SUMA FINAL DEL CEREBRO (SOLO REGLAS)
+    score_total = (
+        score_ritmo +
+        score_morf +
+        score_energia +
+        score_caos +
+        score_senal +
+        score_var
+    )
+
+    # 5) DECISIÓN DEL CEREBRO SIN IA
+    #    (Umbrales orientativos, los podrás ajustar)
+    if veto:
+        decision_cerebro = "NO_SHOCK_VETO"
+    else:
+        if score_total >= 3:
+            decision_cerebro = "SHOCK_TENDENCIA"
+        elif score_total <= -2:
+            decision_cerebro = "NO_SHOCK_TENDENCIA"
+        else:
+            decision_cerebro = "ZONA_GRIS"
+
+    return {
+        "score_total_cerebro": score_total,
+        "decision_cerebro": decision_cerebro,
+        "veto": veto,
+        "veto_reason": veto_r
+
+def fuse_brain_with_ia(
+    cerebro_score: float,
+    p_ia: float,
+    sqi: float,
+    rpm: float,
+    permitir_shock: bool,
+    veto_brain: bool,
+    flags_rojas: List[str] | None = None,
+    umbral_shock: float = 0.5,
+) -> Tuple[str, float, Dict[str, Any]]:
+    """
+    Fusión de decisión:
+      - CEREBRO manda (70%)
+      - IA apoya (30%), con peso reducido si la señal es mala.
+
+    Respeta:
+      - veto_brain  → NO_SHOCK_VETO
+      - permitir_shock=False (SQI 0.3-0.5, etc.) → NO_SHOCK aunque el score sea alto.
+    """
+    if flags_rojas is None:
+        flags_rojas = []
+
+    # 1) Vetos absolutos del cerebro
+    if veto_brain:
+        return "NO_SHOCK_VETO", 0.0, {
+            "motivo": "veto_brain",
+            "flags_rojas": flags_rojas,
+            "cerebro_score": cerebro_score,
+            "p_ia": p_ia,
+        }
+
+    # 2) Peso base
+    peso_ia = 0.30
+    peso_cerebro = 0.70
+
+    # 3) Ajuste por SQI (la reina)
+    if sqi is not None:
+        if sqi < 0.50:
+            # Señal muy mala: IA casi no cuenta
+            peso_ia = 0.05
+            peso_cerebro = 0.95
+        elif 0.50 <= sqi < 0.70:
+            # Señal dudosa
+            peso_ia = 0.15
+            peso_cerebro = 0.85
+        # SQI>=0.70 mantenemos 70/30
+
+    # 4) Ajuste suave por RPM muy alto (aunque ya puede haber veto en brain_score)
+    if rpm is not None and rpm > 40:
+        peso_ia = 0.05
+        peso_cerebro = 0.95
+
+    # 5) Combinación
+    score_final = peso_cerebro * cerebro_score + peso_ia * p_ia
+
+    # 6) Decisión
+    if not permitir_shock:
+        decision = "NO_SHOCK"
+    else:
+        decision = "SHOCK" if score_final >= umbral_shock else "NO_SHOCK"
+
+    debug = {
+        "peso_cerebro": peso_cerebro,
+        "peso_ia": peso_ia,
+        "cerebro_score": cerebro_score,
+        "p_ia": p_ia,
+        "flags_rojas": flags_rojas,
+    }
+
+    return decision, score_final, debug
+
+
+    bloques finalizados pero que ya estaban incristos pero de manera independiente, mirar como reemplantar la manera de que todo encaje
+
+    import numpy as np
+
+# ============================
+# BLOQUE RITMO: LPM + df_hz
+# ============================
+
+def _score_lpm(lpm: float) -> int:
+    """
+    Puntaje por LPM (latidos/min), según tabla acordada.
+    LPM nunca es juez, solo modulador.
+    """
+    if not np.isfinite(lpm) or lpm <= 0:
+        return 0
+
+    if lpm < 40:
+        return -3   # bradicardia extrema / casi asistolia
+    elif lpm < 60:
+        return -2   # bradicardia
+    elif lpm < 100:
+        return -1   # normal
+    elif lpm < 150:
+        return 0    # taquicardia sinusal / SVT
+    elif lpm < 180:
+        return +1   # zona peligrosa
+    elif lpm < 250:
+        return +2   # TV típica
+    else:
+        return +3   # FV / TV muy rápida
+
+
+def _score_df_hz(df_hz: float) -> int:
+    """
+    Puntaje conservador por df_hz.
+    No decide solo, simplemente inclina la balanza.
+    """
+    if not np.isfinite(df_hz) or df_hz <= 0:
+        return 0
+
+    # <1 Hz: casi asistolia / muy lento
+    if df_hz < 1.0:
+        return -3
+    # 1.0–2.5 Hz: sinusal / SVT lenta → más bien NO_SHOCK
+    if df_hz < 2.5:
+        return -1
+    # 2.5–3.5 Hz: zona gris (flutter / TV lenta)
+    if df_hz < 3.5:
+        return 0
+    # 3.5–5.0 Hz: TV rápida / VFL
+    if df_hz < 5.0:
+        return +2
+    # 5.0–8.0 Hz: FV típica
+    if df_hz < 8.0:
+        return +2
+    # >8.0 Hz: ruido / artefacto → penalización fuerte
+    return -4
+
+
+def _lpm_reliability_flag(conf_lpm: float) -> str:
+    """
+    Semáforo de fiabilidad LPM:
+      - rojo     : no fiarse
+      - amarillo : usarlo con pinzas
+      - verde    : bastante fiable
+    """
+    if conf_lpm >= 0.7:
+        return "verde"
+    elif conf_lpm >= 0.4:
+        return "amarillo"
+    else:
+        return "rojo"
+
+
+def _fuse_lpm_three_methods(
+    lpm_acf: float,
+    lpm_cep: float,
+    lpm_hilb: float,
+    sqi: float | None,
+    sampen: float | None,
+    instability: float | None,
+):
+    """
+    Fusión de 3 estimaciones de LPM con regla de coherencia:
+
+      - Usa ACF, Cepstrum y Hilbert.
+      - Si 2/3 coinciden dentro de un margen → usamos promedio.
+      - Si 0–1 coinciden:
+          * si SQI bajo → LPM inválido (ruido)
+          * si caos muy alto → FV caótica posible → no usamos LPM, pero NO vetamos.
+
+    Devuelve:
+      lpm_final  : valor fusionado o NaN
+      conf_lpm   : [0–1] confianza en LPM
+      estado_lpm : "ok" | "caotico_sin_lpm" | "invalido"
+    """
+    vals = np.array([lpm_acf, lpm_cep, lpm_hilb], dtype=float)
+
+    # Filtrar NaN o valores no físicos
+    mask_valid = np.isfinite(vals) & (vals > 0)
+    vals_valid = vals[mask_valid]
+
+    if vals_valid.size == 0:
+        return np.nan, 0.0, "invalido"
+
+    # ¿ritmo caótico? → margen más ancho
+    caotico = (sampen is not None and sampen > 1.2) or \
+              (instability is not None and instability > 6.0)
+
+    tol_frac = 0.25 if caotico else 0.10  # ±25% o ±10%
+
+    # Si solo hay 1 válido, no hay coherencia real
+    if vals_valid.size == 1:
+        if sqi is not None and sqi < 0.7:
+            return np.nan, 0.0, "invalido"
+        if caotico and (sqi is not None and sqi >= 0.7):
+            # FV caótica posible → no usamos LPM, pero no vetamos
+            return np.nan, 0.3, "caotico_sin_lpm"
+        return float(vals_valid[0]), 0.3, "ok"
+
+    # Función de coherencia par a par
+    def _coherentes(a: float, b: float) -> bool:
+        m = (a + b) / 2.0
+        if m <= 0:
+            return False
+        return abs(a - b) <= tol_frac * m
+
+    idx_valid = np.where(mask_valid)[0]
+
+    acuerdos = []
+    for i in range(len(idx_valid)):
+        for j in range(i + 1, len(idx_valid)):
+            i0, j0 = idx_valid[i], idx_valid[j]
+            if _coherentes(vals[i0], vals[j0]):
+                acuerdos.append((i0, j0))
+
+    if len(acuerdos) == 0:
+        # Sin coherencia entre métodos
+        if sqi is not None and sqi < 0.7:
+            return np.nan, 0.0, "invalido"
+        if caotico and (sqi is not None and sqi >= 0.7):
+            # FV caótica posible → no usamos LPM, pero tampoco vetamos
+            return np.nan, 0.4, "caotico_sin_lpm"
+        return np.nan, 0.2, "invalido"
+
+    # Hay al menos un par coherente → usamos promedio de los que participan
+    usos = set()
+    for i0, j0 in acuerdos:
+        usos.add(i0)
+        usos.add(j0)
+    usos = sorted(list(usos))
+
+    subset = vals[usos]
+    lpm_final = float(np.mean(subset))
+
+    # Confianza base según nº de métodos coherentes
+    if len(usos) == 3:
+        base_conf = 0.9
+    elif len(usos) == 2:
+        base_conf = 0.7
+    else:
+        base_conf = 0.4
+
+    # Ajuste fino por diferencia relativa interna
+    if subset.size >= 2:
+        a, b = float(np.min(subset)), float(np.max(subset))
+        m = (a + b) / 2.0
+        diff_rel = abs(a - b) / m if m > 0 else 1.0
+        # Confianza cae rápido si se separan
+        conf = base_conf - 2.0 * diff_rel
+        conf = float(max(0.3, min(0.9, conf)))
+    else:
+        conf = base_conf
+
+    return lpm_final, conf, "ok"
+
+
+def _score_coherence_df_lpm(df_hz: float,
+                            lpm_final: float,
+                            sqi: float | None,
+                            conf_lpm: float) -> int:
+    """
+    Pequeño score de coherencia df_hz–LPM.
+    Nunca veta, solo resta un poco si todo parece muy incoherente
+    en señal buena y LPM fiable.
+    """
+    if not np.isfinite(df_hz) or not np.isfinite(lpm_final):
+        return 0
+
+    if lpm_final <= 0 or df_hz <= 0:
+        return 0
+
+    # LPM teórico desde df_hz
+    lpm_from_df = df_hz * 60.0
+    m = (lpm_from_df + lpm_final) / 2.0
+    if m <= 0:
+        return 0
+
+    diff_rel = abs(lpm_from_df - lpm_final) / m
+
+    # Señal mala o LPM poco fiable → no usar coherencia
+    if (sqi is not None and sqi < 0.7) or conf_lpm < 0.4:
+        return 0
+
+    # Coherente: dif < 50% → pequeño bono
+    if diff_rel < 0.5:
+        return +1
+
+    # Muy incoherente: dif > 150% → pequeña penalización
+    if diff_rel > 1.5:
+        return -2
+
+    # Zona gris
+    return 0
+
+
+def bloque_ritmo(
+    df_hz: float,
+    lpm_acf: float,
+    lpm_cep: float,
+    lpm_hilb: float,
+    sqi: float | None,
+    sampen: float | None,
+    instability: float | None,
+):
+    """
+    BLOQUE_RITMO:
+      - Fusiona LPM por 3 métodos (ACF, Cepstrum, Hilbert).
+      - Calcula score por LPM + df_hz.
+      - Calcula pequeña penalización/bono por coherencia df_hz–LPM.
+      - Devuelve todo lo que el cerebro necesita para sumar.
+
+    NO decide SHOCK/NO_SHOCK: solo aporta 'score_ritmo' y banderas.
+    """
+    lpm_final, conf_lpm, estado_lpm = _fuse_lpm_three_methods(
+        lpm_acf, lpm_cep, lpm_hilb, sqi, sampen, instability
+    )
+
+    # Puntajes parciales
+    score_lpm = _score_lpm(lpm_final) if estado_lpm == "ok" else 0
+    score_df  = _score_df_hz(df_hz)
+    score_coh = _score_coherence_df_lpm(df_hz, lpm_final, sqi, conf_lpm)
+
+    score_total = score_lpm + score_df + score_coh
+
+    # Flag de ritmo muy sospechoso (puro contexto)
+    ritmo_peligroso = False
+    if (
+        np.isfinite(lpm_final) and lpm_final > 180 and
+        np.isfinite(df_hz) and 3.5 <= df_hz <= 8.0 and
+        (sqi is None or sqi >= 0.7)
+    ):
+        ritmo_peligroso = True
+
+    lpm_flag = _lpm_reliability_flag(conf_lpm)
+
+    return {
+        "lpm_final": float(lpm_final) if np.isfinite(lpm_final) else np.nan,
+        "lpm_conf": float(conf_lpm),
+        "lpm_flag": lpm_flag,              # "verde" | "amarillo" | "rojo"
+        "estado_lpm": estado_lpm,          # "ok" | "caotico_sin_lpm" | "invalido"
+        "score_lpm": int(score_lpm),
+        "score_df_hz": int(score_df),
+        "score_coherencia": int(score_coh),
+        "score_ritmo": int(score_total),   # esto es lo que el cerebro sumará
+        "ritmo_peligroso": bool(ritmo_peligroso),
+    }
+
+
+    def bloque_ritmo(df_hz,
+                 df_conf,
+                 lpm_acf,
+                 lpm_cep,
+                 lpm_hilb,
+                 sqi,
+                 sampen,
+                 instability):
+    """
+    BLOQUE_RITMO:
+      - Fusiona LPM por 3 métodos.
+      - Usa df_hz robusto (con confianza).
+      - Devuelve score total de ritmo y banderas.
+
+    df_conf: confianza [0–1] en df_hz (del Welch+ACF).
+    """
+    # 1) LPM por 3 métodos (tu fusión ya hecha)
+    lpm_final, conf_lpm, estado_lpm = _fuse_lpm_three_methods(
+        lpm_acf, lpm_cep, lpm_hilb, sqi, sampen, instability
+    )
+
+    # 2) Score por LPM (solo si LPM es "ok")
+    score_lpm = _score_lpm(lpm_final) if estado_lpm == "ok" else 0
+
+    # 3) Score por df_hz continuo, atenuado por la confianza df_conf
+    df_conf_safe = float(df_conf) if (df_conf is not None) else 0.0
+    df_conf_safe = max(0.0, min(1.0, df_conf_safe))
+
+    raw_score_df = score_df_hz_continuo(df_hz)
+    score_df = raw_score_df * df_conf_safe
+
+    # 4) Suma de bloque
+    score_total = score_lpm + score_df
+
+    # 5) Flag de ritmo muy sospechoso (solo pista, no decisión)
+    ritmo_peligroso = False
+    if (lpm_final is not None and np.isfinite(lpm_final) and lpm_final > 180) \
+       and (df_hz is not None and np.isfinite(df_hz) and 3.5 <= df_hz <= 8.0):
+        ritmo_peligroso = True
+
+    return {
+        "lpm_final": float(lpm_final) if np.isfinite(lpm_final) else np.nan,
+        "lpm_conf": float(conf_lpm),
+        "estado_lpm": estado_lpm,            # "ok" | "caotico_sin_lpm" | "invalido"
+        "score_lpm": float(score_lpm),
+        "df_hz": float(df_hz) if np.isfinite(df_hz) else np.nan,
+        "df_conf": df_conf_safe,
+        "score_df_hz_raw": float(raw_score_df),
+        "score_df_hz": float(score_df),
+        "score_ritmo": float(score_total),   # este es el que el cerebro sumará
+        "ritmo_peligroso": bool(ritmo_peligroso),
+    }
+
+    def bloque_temporal(ecg_window, rr_intervals_samples, fs=250):
+    # 1) Instability (morfología/caos) – ya lo tienes
+    inst_val = compute_instability(ecg_window, fs)
+    score_inst = score_instability(inst_val)
+
+    # 2) SDNN (regularidad temporal)
+    if rr_intervals_samples is not None:
+        sdnn_ms = compute_sdnn_from_rr(rr_intervals_samples, fs)
+    else:
+        sdnn_ms = compute_sdnn(ecg_window, fs)
+
+    score_sd = score_sdnn(sdnn_ms)
+
+    score_total = score_inst + score_sd
+
+    return {
+        "instability": float(inst_val),
+        "score_instability": int(score_inst),
+        "sdnn_ms": float(sdnn_ms) if np.isfinite(sdnn_ms) else np.nan,
+        "score_sdnn": int(score_sd),
+        "score_temporal": int(score_total),
+    }
+
+    import numpy as np
+from scipy.signal import find_peaks
+
+# ======================================================
+# SDNN: REGULARIDAD TEMPORAL (COMPLEMENTO A INSTABILITY)
+# ======================================================
+
+def _get_rr_intervals_ms_from_signal(ecg_window, fs):
+    """
+    Extrae intervalos RR en ms a partir de la ventana ECG.
+    Versión simple V10, consistente con lo que ya usamos para RR/instability.
+    """
+    w = np.asarray(ecg_window, dtype=float)
+
+    if w.size < fs or not np.isfinite(w).all():
+        return np.array([])
+
+    # Umbral dinámico sencillo sobre la envolvente
+    abs_w = np.abs(w)
+    min_height = np.percentile(abs_w, 75)  # parte alta de la señal
+
+    # Distancia mínima 200 ms (nadie late >300 lpm)
+    min_dist = int(fs * 0.20)
+
+    peaks, _ = find_peaks(
+        abs_w,
+        height=min_height,
+        distance=min_dist
+    )
+
+    if len(peaks) < 2:
+        return np.array([])
+
+    # Diferencias en muestras → ms
+    rr_samples = np.diff(peaks)
+    rr_ms = (rr_samples / fs) * 1000.0
+    return rr_ms
+
+
+def compute_sdnn_ms(ecg_window, fs=250):
+    """
+    SDNN en milisegundos (desviación estándar de intervalos RR).
+    Si no hay datos suficientes → NaN.
+    """
+    rr_ms = _get_rr_intervals_ms_from_signal(ecg_window, fs)
+    if rr_ms.size < 2:
+        return np.nan
+
+    sdnn = np.std(rr_ms, ddof=1)  # muestral
+    return float(sdnn)
+
+
+def score_sdnn(sdnn_ms):
+    """
+    Puntaje suave de regularidad por SDNN (ms).
+
+    - SDNN muy bajo  → ritmo metronómico (NSR rígido / TV monomórfica)
+    - SDNN muy alto  → temporalmente caótico (FA/FV/ruido)
+
+    OJO: aquí NO decidimos shock, solo organizamos el ritmo.
+    Pesos pequeños a propósito.
+    """
+    if not np.isfinite(sdnn_ms) or sdnn_ms <= 0:
+        return 0
+
+    # < 20 ms: súper metronómico
+    if sdnn_ms < 20.0:
+        return -1   # “muy organizado”
+
+    # 20–60 ms: regular / algo rígido → neutro
+    if sdnn_ms < 60.0:
+        return 0
+
+    # 60–150 ms: variabilidad fisiológica normal → neutro
+    if sdnn_ms < 150.0:
+        return 0
+
+    # >150 ms: muy irregular en tiempo → refuerzo suave de caos
+    return +1
+
+
+# ======================================================
+# BLOQUE CAOS V10 (INSTABILITY + SDNN)
+# ======================================================
+
+def bloque_caos(ecg_window, fs=250):
+    """
+    BLOQUE_CAOS V10:
+      - instability (tu métrica principal de caos morfológico)
+      - sdnn_ms (regularidad temporal de RR)
+      - combinación ligera de ambos
+
+    Devuelve solo lo que necesita el cerebro.
+    """
+    # 1) Inestabilidad morfológica (ya la tienes implementada)
+    instability_val = compute_instability(ecg_window, fs)
+    score_inst = score_instability(instability_val)
+
+    # 2) Regularidad temporal (SDNN)
+    sdnn_ms = compute_sdnn_ms(ecg_window, fs)
+    score_sd = score_sdnn(sdnn_ms)
+
+    # 3) Score total del bloque CAOS (peso fuerte = instability, SDNN = modulador)
+    score_caos = score_inst + score_sd
+
+    return {
+        "instability": float(instability_val),
+        "score_instability": int(score_inst),
+        "sdnn_ms": float(sdnn_ms) if np.isfinite(sdnn_ms) else np.nan,
+        "score_sdnn": int(score_sd),
+        "score_caos": int(score_caos),
+    }
+
+    import numpy as np
+from scipy.signal import find_peaks, welch
+
+# ============================================================
+# 1) INSTABILITY PRINCIPAL (0-10)  –  "CAOS MORFOLÓGICO"
+# ============================================================
+
+def compute_instability(ecg_window: np.ndarray, fs: int = 250) -> float:
+    """
+    Instabilidad 0-10 combinando:
+      - variabilidad de amplitud entre 'latidos'
+      - variabilidad espectral entre segmentos
+    
+    0-2  -> muy estable (sinusal, TV monomórfica)
+    2-4  -> estable
+    4-6  -> inestable (TV polimórfica / torsades)
+    6-8  -> muy inestable (FV organizada)
+    8-10 -> caos extremo (FV caótica / artefacto salvaje)
+    """
+    w = np.asarray(ecg_window, dtype=float)
+    if w.size < fs * 2:
+        return 0.0
+
+    # Normalizar (centrar + escalar)
+    w_norm = w - np.median(w)
+    std = np.std(w_norm)
+    if std > 0:
+        w_norm = w_norm / std
+
+    # Detectar picos aproximados (no hace falta QRS perfecto)
+    peaks, _ = find_peaks(
+        np.abs(w_norm),
+        distance=int(0.20 * fs),  # ≥200 ms
+        height=0.5                # umbral fijo sencillo
+    )
+
+    # Si casi no hay picos, usamos solo variabilidad espectral
+    if len(peaks) < 3:
+        inst_spec = _instability_spectral_only(w_norm, fs)
+        return float(np.clip(inst_spec * 10.0, 0.0, 10.0))
+
+    # 1) variabilidad de amplitud entre "latidos"
+    inst_amp = _instability_amplitude(w_norm, peaks)
+
+    # 2) variabilidad espectral entre segmentos
+    inst_spec = _instability_spectral(w_norm, fs)
+
+    # 3) combinar (espectral pesa algo más para FV)
+    inst = 0.4 * inst_amp + 0.6 * inst_spec
+
+    return float(np.clip(inst * 10.0, 0.0, 10.0))
+
+
+def _instability_amplitude(signal: np.ndarray, peaks: np.ndarray) -> float:
+    """Coeficiente de variación de la amplitud pico-a-pico entre latidos."""
+    if len(peaks) < 3:
+        return 0.5  # valor intermedio
+
+    amps = []
+    for i in range(len(peaks) - 1):
+        seg = signal[peaks[i]:peaks[i+1]]
+        if seg.size > 0:
+            amps.append(seg.max() - seg.min())
+
+    if len(amps) < 2 or np.mean(amps) <= 0:
+        return 0.0
+
+    cv = np.std(amps) / np.mean(amps)
+    return float(min(1.0, cv))
+
+
+def _instability_spectral(signal: np.ndarray, fs: int) -> float:
+    """Variabilidad espectral entre segmentos (0-1)."""
+    seg_len = int(0.5 * fs)  # 0.5 s
+    if signal.size < 2 * seg_len:
+        return 0.0
+
+    dom_freqs = []
+
+    for i in range(0, signal.size - seg_len, seg_len // 2):
+        seg = signal[i:i+seg_len]
+        f, Pxx = welch(seg, fs=fs, nperseg=min(256, seg.size))
+        mask = (f >= 2.0) & (f <= 20.0)
+        if np.any(mask) and Pxx[mask].sum() > 0:
+            f_dom = f[mask][np.argmax(Pxx[mask])]
+            dom_freqs.append(f_dom)
+
+    if len(dom_freqs) < 2:
+        return 0.0
+
+    mean_f = np.mean(dom_freqs)
+    if mean_f <= 0:
+        return 0.0
+
+    std_f = np.std(dom_freqs)
+    inst = std_f / mean_f  # 0 = súper estable, >1 muy variable
+
+    return float(min(1.0, inst * 2.0))  # normalizamos un poco
+
+
+def _instability_spectral_only(signal: np.ndarray, fs: int) -> float:
+    """Fallback cuando no hay picos claros."""
+    if signal.size < fs:
+        return 0.0
+
+    f, Pxx = welch(signal, fs=fs, nperseg=min(512, signal.size))
+    mask = (f >= 2.0) & (f <= 20.0)
+    if not np.any(mask) or Pxx[mask].sum() == 0:
+        return 0.0
+
+    f_band = f[mask]
+    P_band = Pxx[mask]
+
+    mean_f = np.sum(f_band * P_band) / np.sum(P_band)
+    var_f = np.sum(((f_band - mean_f) ** 2) * P_band) / np.sum(P_band)
+    bw = np.sqrt(max(0.0, var_f))  # ancho de banda
+
+    # NSR/TV: 1-3 Hz, FV organizada: 4-6 Hz, FV caótica: >6 Hz
+    return float(min(1.0, bw / 6.0))
+
+
+def score_instability(instability_val: float) -> int:
+    """
+    Mapea instability 0-10 a score de caos (-2 .. +3).
+    """
+    if not np.isfinite(instability_val):
+        return 0
+
+    v = float(instability_val)
+
+    if v < 2.0:
+        return -2  # muy estable → empuja a NO_SHOCK
+    elif v < 4.0:
+        return -1  # estable
+    elif v < 6.0:
+        return +1  # inestable
+    elif v < 8.0:
+        return +2  # muy inestable
+    else:
+        return +3  # caos extremo
+
+
+# ============================================================
+# 2) SDNN (RR EN ms) ROBUSTO  +  SCORE CON CONTEXTO
+# ============================================================
+
+def _get_rr_intervals_ms_robust(ecg_window: np.ndarray,
+                                fs: int,
+                                min_peaks: int = 6) -> np.ndarray:
+    """
+    Extrae RR en ms con:
+      - picos por altura + prominencia
+      - filtrado de RR fisiológicos (200-1500 ms)
+    """
+    w = np.asarray(ecg_window, dtype=float)
+    if w.size < fs * 2:
+        return np.array([])
+
+    abs_w = np.abs(w)
+    p75 = np.percentile(abs_w, 75)
+    min_height = p75
+    min_dist = int(fs * 0.20)  # ≥200 ms
+
+    peaks, props = find_peaks(
+        abs_w,
+        height=min_height,
+        distance=min_dist,
+        prominence=min_height * 0.5
+    )
+
+    # filtrar por prominencia relativa
+    if "prominences" in props and peaks.size > 3:
+        prom = props["prominences"]
+        med_prom = np.median(prom)
+        good = peaks[prom > med_prom * 0.3]
+        if good.size >= 3:
+            peaks = good
+
+    if peaks.size < min_peaks:
+        return np.array([])
+
+    rr_samples = np.diff(peaks)
+    rr_ms = (rr_samples / fs) * 1000.0
+
+    # RR fisiológicos 200-1500 ms (40-300 lpm)
+    mask = (rr_ms >= 200.0) & (rr_ms <= 1500.0)
+    rr_valid = rr_ms[mask]
+
+    if rr_valid.size < (min_peaks - 1):
+        return np.array([])
+
+    return rr_valid
+
+
+def compute_sdnn_ms(ecg_window: np.ndarray, fs: int = 250) -> float:
+    """
+    SDNN en milisegundos (ms).
+    Devuelve NaN si no hay RR fiables suficientes.
+    """
+    rr_ms = _get_rr_intervals_ms_robust(ecg_window, fs)
+    if rr_ms.size < 2:
+        return float("nan")
+
+    sdnn = np.std(rr_ms, ddof=1)
+    return float(sdnn)
+
+
+def score_sdnn(sdnn_ms: float, instability_val: float | None = None) -> int:
+    """
+    Score de regularidad basado en SDNN (ms),
+    con ajuste de seguridad usando instability.
+    """
+    if not np.isfinite(sdnn_ms) or sdnn_ms <= 0:
+        return 0
+
+    s = float(sdnn_ms)
+    inst = float(instability_val) if instability_val is not None else None
+
+    # Caso especial: mucha "instability" pero SDNN muy bajo
+    # → suena a TV monomórfica rápida más que a FV caótica.
+    if inst is not None and inst > 6.0 and s < 20.0:
+        return -2  # penaliza: no tratamos esto como caos FV
+
+    # Umbrales base
+    # <20 ms → metronómico (TV muy estable / marcapasos / NSR muy rígido)
+    if s < 20.0:
+        return -1
+    # 20-60 ms → regular (NSR estresado, TV no tan rígida)
+    if s < 60.0:
+        return 0
+    # 60-150 ms → variabilidad fisiológica (NSR normal)
+    if s < 150.0:
+        return 0
+    # >150 ms → muy irregular (FA/FV inicial)
+    return +1
+
+
+# ============================================================
+# 3) BLOQUE_CAOS V10 – LO QUE USA EL CEREBRO
+# ============================================================
+
+def _interpretar_caos_combinado(instability_val: float,
+                                sdnn_ms: float) -> str:
+    """Solo para logs/debug (no afecta a la decisión)."""
+    # texto SDNN
+    if not np.isfinite(sdnn_ms):
+        sd = "SDNN no disponible"
+    elif sdnn_ms < 20:
+        sd = "RR metronómicos"
+    elif sdnn_ms < 60:
+        sd = "RR rígidos"
+    elif sdnn_ms < 150:
+        sd = "RR normales"
+    else:
+        sd = "RR muy irregulares"
+
+    # texto instability
+    v = instability_val
+    if v < 2.0:
+        inst = "MORFOLOGÍA muy estable"
+    elif v < 4.0:
+        inst = "MORFOLOGÍA estable"
+    elif v < 6.0:
+        inst = "MORFOLOGÍA inestable"
+    elif v < 8.0:
+        inst = "MORFOLOGÍA muy inestable"
+    else:
+        inst = "MORFOLOGÍA caótica"
+
+    return f"{inst} | {sd}"
+
+
+def bloque_caos(ecg_window: np.ndarray, fs: int = 250) -> dict:
+    """
+    BLOQUE_CAOS V10.
+
+    Devuelve lo que necesita el cerebro:
+      - instability         (0-10)
+      - score_instability   (-2..+3)
+      - sdnn_ms             (ms, puede ser NaN)
+      - score_sdnn          (-1..+1)
+      - score_caos          (-2..+3)  -> este es el que se suma en cerebro_score
+    """
+    # 1) métrica principal de caos
+    instability_val = compute_instability(ecg_window, fs)
+    score_inst = score_instability(instability_val)
+
+    # 2) regularidad temporal (SDNN)
+    sdnn_ms = compute_sdnn_ms(ecg_window, fs)
+    score_sd = score_sdnn(sdnn_ms, instability_val)
+
+    # 3) combinación (70% caos morfológico, 30% SDNN)
+    score_caos = 0.7 * score_inst + 0.3 * score_sd
+    # límites de seguridad:
+    # si el caos global es muy bajo, no puede acabar sumando fuerte a shock
+    if instability_val < 2.0:
+        score_caos = min(score_caos, -1.0)
+
+    score_caos = int(round(score_caos))
+
+    return {
+        "instability": float(instability_val),
+        "score_instability": int(score_inst),
+        "sdnn_ms": float(sdnn_ms) if np.isfinite(sdnn_ms) else float("nan"),
+        "score_sdnn": int(score_sd),
+        "score_caos": int(score_caos),
+        "interpretacion_caos": _interpretar_caos_combinado(instability_val, sdnn_ms),
+    }
+
+    version optimizada 
+
+    def _instability_spectral(signal: np.ndarray, fs: int) -> float:
+    """
+    Variabilidad espectral entre segmentos (0-1), optimizada:
+      - Limita el nº de segmentos
+      - Adapta nperseg
+      - Evita Welch en segmentos demasiado cortos
+    """
+    seg_len = int(0.5 * fs)  # 0.5 s
+    if signal.size < 2 * seg_len:
+        return 0.0
+
+    # nº máximo de segmentos que vamos a mirar
+    n_segments = min(8, signal.size // seg_len)
+    if n_segments <= 0:
+        return 0.0
+
+    step = max(1, (signal.size - seg_len) // n_segments)
+
+    dom_freqs: list[float] = []
+
+    for i in range(0, signal.size - seg_len, step):
+        seg = signal[i:i+seg_len]
+        if seg.size < seg_len // 2:
+            continue
+
+        # Welch con nperseg adaptativo
+        nperseg = min(256, seg.size // 2)
+        if nperseg < 32:   # demasiado corto → no fiable
+            continue
+
+        f, Pxx = welch(seg, fs=fs, nperseg=nperseg)
+        mask = (f >= 2.0) & (f <= 20.0)
+
+        if np.any(mask) and Pxx[mask].sum() > 0:
+            f_dom = f[mask][np.argmax(Pxx[mask])]
+            dom_freqs.append(float(f_dom))
+
+    if len(dom_freqs) < 2:
+        return 0.0
+
+    dom_freqs = np.asarray(dom_freqs, dtype=float)
+    mean_f = np.mean(dom_freqs)
+    if mean_f <= 0:
+        return 0.0
+
+    std_f = np.std(dom_freqs)
+    inst = std_f / mean_f  # 0 estable, >1 muy variable
+
+    return float(min(1.0, inst * 2.0))
+
+    ajuste pequeñño en compute sdnn
+    def compute_sdnn_ms(ecg_window: np.ndarray, fs: int = 250) -> float:
+    """
+    SDNN en milisegundos (ms).
+    Devuelve np.nan si no hay RR fiables suficientes.
+    """
+    rr_ms = _get_rr_intervals_ms_robust(ecg_window, fs)
+    if rr_ms.size < 2:
+        return np.nan
+
+    sdnn = np.std(rr_ms, ddof=1)
+    return float(sdnn)
+    
+    timeout
+
+    def compute_sdnn_ms_safe(ecg_window: np.ndarray,
+                         fs: int = 250,
+                         max_time_ms: int = 20) -> float:
+    """
+    Igual que compute_sdnn_ms, pero aborta si tarda más de max_time_ms.
+    Útil para lazo en tiempo real.
+    """
+    import time
+
+    t0 = time.time()
+    sdnn = compute_sdnn_ms(ecg_window, fs)
+    elapsed_ms = (time.time() - t0) * 1000.0
+
+    if elapsed_ms > max_time_ms:
+        # Aquí en producción podrías loggear un warning
+        return np.nan
+
+    return sdnn
+
+    este sustituye al bloque anterior de ritmo añadimos velocimetro
+
+    import numpy as np
+
+# ============================
+# BLOQUE RITMO: LPM + df_hz + VELOCÍMETRO
+# ============================
+
+def _score_lpm(lpm: float) -> int:
+    """
+    Puntaje fino por LPM (latidos/min) para el BLOQUE_RITMO.
+    Se usa como 'forma del ritmo' en frecuencia, no como velocímetro global.
+    """
+    if not np.isfinite(lpm) or lpm <= 0:
+        return 0
+
+    if lpm < 40:
+        return -3   # bradicardia extrema / casi asistolia
+    elif lpm < 60:
+        return -2   # bradicardia
+    elif lpm < 100:
+        return -1   # normal
+    elif lpm < 150:
+        return 0    # taquicardia sinusal / SVT
+    elif lpm < 180:
+        return +1   # zona peligrosa
+    elif lpm < 250:  # TV monomórfica típica
+        return +2
+    else:            # ≥250 → FV / TV muy rápida
+        return +3
+
+
+def _score_rate_from_lpm(lpm: float):
+    """
+    VELOCÍMETRO V10 (semáforo de frecuencia clínica).
+
+    Devuelve:
+      - score_rate: contribución gruesa a shock/no-shock
+      - zone: etiqueta para logs / debug
+         "VERDE_SEGURA"   (<135 lpm)
+         "AMARILLA_GRIS"  (135–170 lpm)
+         "ROJA_PELIGROSA" (>170 lpm)
+    """
+    if not np.isfinite(lpm) or lpm <= 0:
+        return 0, "DESCONOCIDA"
+
+    if lpm < 135.0:
+        return -3, "VERDE_SEGURA"
+    elif lpm < 170.0:
+        return +1, "AMARILLA_GRIS"
+    else:
+        return +2, "ROJA_PELIGROSA"
+
+
+def _score_df_hz_continuo(df_hz: float) -> float:
+    """
+    Puntaje continuo por df_hz usando curva suave (sin escalones bruscos).
+
+    x_puntos: frecuencias (Hz)
+    y_puntos: score de peligro (-5 a +3 aprox)
+    """
+    if df_hz is None or not np.isfinite(df_hz) or df_hz <= 0:
+        return 0.0
+
+    # Puntos de control (curva tipo “montaña” de FV)
+    x_puntos = [0.0,  1.0,  2.5,  3.5,  5.0,  7.0,  8.0,  9.0,  12.0]
+    y_puntos = [-3.0, -3.0, -1.0,  0.0, +2.5, +3.0, +2.0, -4.0, -5.0]
+
+    score = np.interp(df_hz, x_puntos, y_puntos)
+    return float(score)
+
+
+def _fuse_lpm_three_methods(lpm_acf,
+                            lpm_cep,
+                            lpm_hilb,
+                            sqi,
+                            sampen,
+                            instability):
+    """
+    Fusión de 3 estimaciones de LPM con regla de coherencia:
+      - Si 2/3 coinciden dentro del margen → usamos promedio.
+      - Si 0–1 coinciden:
+          * si SQI bajo → LPM inválido (ruido)
+          * si caos muy alto → FV caótica: ignoramos LPM.
+    Devuelve: (lpm_final, confianza [0–1], estado)
+    estado ∈ {"ok", "caotico_sin_lpm", "invalido"}
+    """
+    vals = np.array([lpm_acf, lpm_cep, lpm_hilb], dtype=float)
+
+    # Filtrar NaN o valores no físicos
+    mask_valid = np.isfinite(vals) & (vals > 0)
+    vals_valid = vals[mask_valid]
+
+    if vals_valid.size == 0:
+        return np.nan, 0.0, "invalido"
+
+    # ¿ritmo caótico? → margen más ancho
+    caotico = (sampen is not None and sampen > 1.2) or \
+              (instability is not None and instability > 6.0)
+
+    tol_frac = 0.25 if caotico else 0.10  # ±25% o ±10%
+
+    # Si solo hay 1 válido, no hay coherencia real
+    if vals_valid.size == 1:
+        if sqi is not None and sqi < 0.7:
+            return np.nan, 0.0, "invalido"
+        if caotico and (sqi is not None and sqi >= 0.7):
+            # FV caótica posible → no usamos LPM, pero no vetamos
+            return np.nan, 0.3, "caotico_sin_lpm"
+        return vals_valid[0], 0.3, "ok"
+
+    # Coherencia por pares
+    def _coherentes(a, b):
+        m = (a + b) / 2.0
+        if m <= 0:
+            return False
+        return abs(a - b) <= tol_frac * m
+
+    estado = "ok"
+    conf = 0.3
+
+    pairs = []
+    idx = np.where(mask_valid)[0]
+    for i in range(len(idx)):
+        for j in range(i + 1, len(idx)):
+            pairs.append((idx[i], idx[j]))
+
+    acuerdos = []
+    for i, j in pairs:
+        if _coherentes(vals[i], vals[j]):
+            acuerdos.append((i, j))
+
+    if len(acuerdos) == 0:
+        # Sin coherencia entre métodos
+        if sqi is not None and sqi < 0.7:
+            return np.nan, 0.0, "invalido"
+        if caotico and (sqi is not None and sqi >= 0.7):
+            return np.nan, 0.4, "caotico_sin_lpm"
+        return np.nan, 0.2, "invalido"
+
+    # Hay al menos un par coherente → usamos promedio de los que participan
+    usos = set()
+    for i, j in acuerdos:
+        usos.add(i)
+        usos.add(j)
+    usos = sorted(list(usos))
+    lpm_final = float(np.mean(vals[usos]))
+
+    # Confianza según nº de métodos coherentes
+    if len(usos) == 3:
+        conf = 0.9
+    elif len(usos) == 2:
+        conf = 0.7
+    else:
+        conf = 0.4
+
+    return lpm_final, conf, estado
+
+
+def bloque_ritmo(df_hz,
+                 lpm_acf,
+                 lpm_cep,
+                 lpm_hilb,
+                 sqi,
+                 sampen,
+                 instability):
+    """
+    BLOQUE_RITMO V10:
+      - Fusiona LPM por 3 métodos → lpm_final (velocímetro base).
+      - Puntúa ritmo por LPM fino + df_hz continuo.
+      - Aplica VELOCÍMETRO (zonas <135 / 135–170 / >170).
+      - Marca si el ritmo es claramente peligroso.
+
+    Devuelve dict para el cerebro:
+      - lpm_final, lpm_conf, estado_lpm
+      - score_lpm        (patrón de ritmo por LPM)
+      - score_df_hz      (patrón de ritmo por df_hz)
+      - score_ritmo      (score_lpm + score_df_hz)
+      - score_rate       (semáforo de frecuencia global)
+      - rate_zone        ("VERDE_SEGURA" / "AMARILLA_GRIS" / "ROJA_PELIGROSA")
+      - ritmo_peligroso  (flag clínico)
+    """
+    # 1) Fusión de las 3 patas del velocímetro
+    lpm_final, conf_lpm, estado_lpm = _fuse_lpm_three_methods(
+        lpm_acf, lpm_cep, lpm_hilb, sqi, sampen, instability
+    )
+
+    # 2) Scores por LPM y df_hz (bloque ritmo clásico)
+    score_lpm = _score_lpm(lpm_final) if estado_lpm == "ok" else 0
+    score_df  = _score_df_hz_continuo(df_hz)
+    score_ritmo = score_lpm + int(round(score_df))
+
+    # 3) VELOCÍMETRO (semáforo de frecuencia)
+    score_rate, rate_zone = _score_rate_from_lpm(lpm_final)
+
+    # 4) Flag de ritmo muy sospechoso (pista fuerte, no decisión final)
+    ritmo_peligroso = False
+    if (lpm_final is not None and np.isfinite(lpm_final) and lpm_final > 180) \
+       and (df_hz is not None and np.isfinite(df_hz) and 3.5 <= df_hz <= 8.0):
+        ritmo_peligroso = True
+
+    return {
+        "lpm_final": float(lpm_final) if np.isfinite(lpm_final) else np.nan,
+        "lpm_conf": float(conf_lpm),
+        "estado_lpm": estado_lpm,            # "ok" | "caotico_sin_lpm" | "invalido"
+
+        "score_lpm": int(score_lpm),
+        "score_df_hz": float(score_df),
+        "score_ritmo": int(score_ritmo),
+
+        "score_rate": int(score_rate),       # VELOCÍMETRO
+        "rate_zone": rate_zone,              # VERDE / AMARILLA / ROJA
+
+        "ritmo_peligroso": bool(ritmo_peligroso),
+    }
+
+    esta parte del sampem esta mezclda aqui esta todo pero revuelto colocarlo bien
+
+    import numpy as np
+
+def _preprocess_for_sampen(ecg_window: np.ndarray) -> np.ndarray:
+    """
+    Preprocesado ligero y robusto para SampEn V10.
+    - Quita NaN/inf
+    - Recorta outliers extremos (±5*std)
+    - Quita tendencia lineal
+    - Escala por IQR (robusto) o std
+    """
+    w = np.asarray(ecg_window, dtype=float)
+    w = w[np.isfinite(w)]
+    if w.size < 50:
+        return w
+
+    # 1) Recorte de outliers extremos
+    med = np.median(w)
+    std = np.std(w)
+    if std > 0:
+        w = np.clip(w, med - 5.0 * std, med + 5.0 * std)
+
+    # 2) Detrend lineal simple
+    n = w.size
+    x = np.arange(n, dtype=float)
+    if n >= 50:
+        # Ajuste polinomio grado 1
+        coeffs = np.polyfit(x, w, 1)
+        trend = np.polyval(coeffs, x)
+        w = w - trend
+    else:
+        w = w - np.mean(w)
+
+    # 3) Normalización robusta (IQR)
+    q75, q25 = np.percentile(w, [75, 25])
+    iqr = q75 - q25
+    if iqr > 0:
+        w = (w - np.median(w)) / iqr
+    else:
+        std2 = np.std(w)
+        if std2 > 0:
+            w = (w - np.mean(w)) / std2
+
+    return w
+def compute_sampen_v10(ecg_window: np.ndarray,
+                       m: int = 2,
+                       r: float | None = None) -> float:
+    """
+    Sample Entropy V10 (m=2, r≈0.2·std tras preprocesado).
+    
+    Devuelve típicamente:
+      < 0.5   → muy regular
+      0.5-1.0 → regular
+      1.0-1.5 → moderado
+      1.5-2.0 → complejo
+      > 2.0   → muy complejo
+    """
+    x = _preprocess_for_sampen(ecg_window)
+
+    n = x.size
+    if n < m + 2:
+        return np.nan
+
+    # Señal ya está centrada/normalizada aprox.
+    std = np.std(x)
+    if std == 0 or not np.isfinite(std):
+        return 0.0  # señal plana → nada de caos
+
+    if r is None:
+        r = 0.2 * std
+
+    # Embedding
+    N_m  = n - m + 1
+    N_m1 = n - (m + 1) + 1
+    if N_m1 <= 1:
+        return np.nan
+
+    # Ventanas de longitud m y m+1
+    v_m  = np.array([x[i:i + m]       for i in range(N_m)])
+    v_m1 = np.array([x[i:i + m + 1]   for i in range(N_m1)])
+
+    count_B = 0.0  # coincidencias longitud m
+    count_A = 0.0  # coincidencias longitud m+1
+
+    # Recorremos i<j (simple pero suficiente para V10)
+    for i in range(N_m1):
+        # m
+        diff_m = np.max(np.abs(v_m[i+1:N_m] - v_m[i]), axis=1)
+        count_B += np.sum(diff_m <= r)
+
+        # m+1 (un vector menos)
+        if i < N_m1 - 1:
+            diff_m1 = np.max(np.abs(v_m1[i+1:N_m1] - v_m1[i]), axis=1)
+            count_A += np.sum(diff_m1 <= r)
+
+    if count_B == 0 or count_A == 0:
+        return np.nan
+
+    ratio = count_A / count_B
+    if ratio <= 0:
+        return np.nan
+
+    sampen = -np.log(ratio)
+    # Clip suave a rango clínicamente útil
+    return float(np.clip(sampen, 0.0, 3.0))
+def score_sampen_v10(sampen: float) -> int:
+    """
+    Traduce SampEn a score (-2..+2) para BLOQUE_CAOS.
+    
+    Basado en tu mapeo clínico:
+      < 0.5   → muy regular      → -2
+      0.5-1.0 → regular          → -1
+      1.0-1.5 → moderado         →  0
+      1.5-2.0 → complejo         → +1
+      > 2.0   → muy complejo     → +2
+    """
+    if sampen is None or not np.isfinite(sampen) or sampen < 0:
+        return 0
+
+    v = float(sampen)
+
+    if v < 0.5:
+        return -2
+    elif v < 1.0:
+        return -1
+    elif v < 1.5:
+        return 0
+    elif v < 2.0:
+        return +1
+    else:
+        return +2
+
+def bloque_caos_v10(ecg_window: np.ndarray, fs: int = 250) -> dict:
+    """
+    BLOQUE_CAOS V10:
+      - instability (0–10)  → variación morfológica / espectral
+      - sdnn_ms             → variabilidad RR (regularidad temporal)
+      - SampEn              → complejidad no lineal
+    
+    Devuelve:
+      - instability, sdnn_ms, sampen
+      - score_instability, score_sdnn, score_sampen
+      - score_caos (fusión) listo para el cerebro.
+    """
+    # 1) Inestabilidad principal
+    instability_val = compute_instability_v2(ecg_window, fs)
+    score_inst = score_instability(instability_val)
+
+    # 2) SDNN (si hay RR decentes)
+    sdnn_ms = compute_sdnn_ms(ecg_window, fs)  # tu versión robusta
+    score_sd = score_sdnn_v2(sdnn_ms, instability_val)  # la versión con contexto
+
+    # 3) SampEn (no depende de picos)
+    sampen_val = compute_sampen_v10(ecg_window)
+    score_se = score_sampen_v10(sampen_val)
+
+    # 4) Fusión de scores
+    # Pesos razonables:
+    #   - Instability: 40%
+    #   - SampEn:      40%   (ojo caótico independiente de QRS)
+    #   - SDNN:        20%   (complemento para ritmos bien definidos)
+    weights = np.array([0.4, 0.2, 0.4], dtype=float)
+    scores  = np.array([score_inst, score_sd, score_se], dtype=float)
+
+    score_caos = float(np.sum(weights * scores))
+    # Redondeamos y limitamos a [-3, +3]
+    score_caos_int = int(np.clip(np.round(score_caos), -3, 3))
+
+    return {
+        "instability": float(instability_val),
+        "sdnn_ms": float(sdnn_ms) if np.isfinite(sdnn_ms) else np.nan,
+        "sampen": float(sampen_val) if np.isfinite(sampen_val) else np.nan,
+
+        "score_instability": int(score_inst),
+        "score_sdnn": int(score_sd),
+        "score_sampen": int(score_se),
+
+        "score_caos": score_caos_int,
+    }
+    def bloque_caos_v10_con_validacion(ecg_window: np.ndarray, fs: int = 250) -> dict:
+    res = bloque_caos_v10(ecg_window, fs)
+
+    inst    = res.get("instability", np.nan)
+    sdnn_ms = res.get("sdnn_ms", np.nan)
+    sampen  = res.get("sampen", np.nan)
+
+    warnings = []
+
+    # Regla dura 1: mucho "caos" morfológico pero poca complejidad → ruido probable
+    if inst is not None and sampen is not None:
+        if inst > 6.0 and sampen < 0.5:
+            warnings.append("INCONSISTENCIA: inestabilidad alta con SampEn muy baja (posible artefacto)")
+            res["score_caos"] = max(-1, res["score_caos"] - 1)
+
+    # Regla suave 2: SampEn >2, SDNN muy bajo e instability baja → ojo, señal rara
+    if (sampen is not None and sampen > 2.0 and
+        np.isfinite(sdnn_ms) and sdnn_ms < 20.0 and
+        inst is not None and inst < 3.0):
+        warnings.append("ALERTA: SampEn muy alta con ritmo muy regular (verificar ruido)")
+
+    # Pequeña medida de confianza muy simple (sin liarla):
+    base_conf = 80.0
+    base_conf -= 15.0 * len(warnings)
+    res["confidence"] = float(np.clip(base_conf, 0.0, 100.0))
+    res["warnings"] = warnings
+
+    return res
+
+    RPM y su implementacion en V10
+
+ import numpy as np
+from scipy.signal import butter, filtfilt, find_peaks, welch
+from scipy.interpolate import interp1d
+
+# ============================================================
+# 1. RESPIRACIÓN POR IMPEDANCIA (CANAL RESP)
+# ============================================================
+
+def _bandpass_resp(signal: np.ndarray, fs: int,
+                   low_hz: float = 0.05,
+                   high_hz: float = 0.7,
+                   order: int = 4) -> np.ndarray:
+    """Filtro pasa banda para canal respiratorio (impedancia / banda torácica)."""
+    x = np.asarray(signal, dtype=float)
+    if x.size < fs * 2:
+        return x
+
+    nyq = 0.5 * fs
+    low = low_hz / nyq
+    high = high_hz / nyq
+
+    try:
+        b, a = butter(order, [low, high], btype="band")
+        y = filtfilt(b, a, x)
+    except Exception:
+        y = x
+    return y
+
+
+def compute_resp_rpm(resp_window: np.ndarray,
+                     fs: int = 50,
+                     max_rpm: float = 40.0) -> tuple[float, float, int]:
+    """
+    Calcula RPM a partir de canal de respiración (impedancia).
+    Devuelve: (rpm, confianza 0–1, nº ciclos válidos).
+    """
+    w = np.asarray(resp_window, dtype=float)
+
+    # Necesitamos ventana decente (mínimo 10 s)
+    if w.size < fs * 10 or not np.isfinite(w).all():
+        return 0.0, 0.0, 0
+
+    # 1. Filtro respiratorio
+    wf = _bandpass_resp(w, fs)
+
+    # 2. Detectar “cimas” de respiración
+    abs_w = np.abs(wf)
+    min_height = np.percentile(abs_w, 60)
+    distance = int(fs * 0.8)  # ~0.8 s entre picos → hasta ~75 rpm, de sobra
+
+    peaks, _ = find_peaks(abs_w, height=min_height, distance=distance)
+
+    if peaks.size < 3:
+        return 0.0, 0.0, int(peaks.size)
+
+    # 3. Intervalos entre picos → periodos respiratorios
+    periods = np.diff(peaks) / fs  # s
+
+    # Rango fisiológico aproximado: 1.5–15 s (4–40 rpm)
+    mask = (periods >= 1.5) & (periods <= 15.0)
+    valid_periods = periods[mask]
+
+    if valid_periods.size < 2:
+        return 0.0, 0.0, int(peaks.size)
+
+    median_period = float(np.median(valid_periods))
+    rpm = 60.0 / median_period
+
+    # 4. Confianza: nº intervalos y regularidad
+    mean_p = float(np.mean(valid_periods))
+    std_p = float(np.std(valid_periods)) if valid_periods.size > 1 else 0.0
+    cv = std_p / mean_p if mean_p > 0 else 1.0
+
+    # Más intervalos y menos CV -> mayor confianza
+    base_conf = min(1.0, valid_periods.size / 6.0)  # saturamos a partir de ~6 ciclos
+    reg_factor = float(np.clip(1.0 - cv, 0.0, 1.0))
+    confidence = base_conf * reg_factor
+
+    # Clamp RPM a rango razonable
+    rpm = float(np.clip(rpm, 4.0, max_rpm))
+
+    return rpm, confidence, int(valid_periods.size)
+
+
+def score_resp_rate(rpm: float, confidence: float = 1.0) -> int:
+    """
+    Score de respiración para el cerebro:
+      - Negativo = apoyo a NO_SHOCK (hay respiración organizada)
+      - 0 / ligero = no se usa como prueba fuerte.
+    """
+    if not np.isfinite(rpm) or rpm <= 0 or confidence < 0.4:
+        return 0
+
+    # Rango claramente normal / útil como "prueba de vida"
+    if 8.0 <= rpm <= 30.0:
+        if confidence >= 0.7:
+            return -3
+        else:
+            return -2
+
+    # Rango raro pero con respiración presente → veto más flojo
+    if (6.0 <= rpm < 8.0) or (30.0 < rpm <= 40.0):
+        return -1
+
+    # Bradipnea severa / muy alto → no servir como veto fuerte
+    return 0
+
+
+def bloque_respiracion(resp_window: np.ndarray,
+                       fs: int = 50) -> dict:
+    """
+    Bloque de respiración usando canal de impedancia.
+    """
+    rpm, conf, n_cycles = compute_resp_rpm(resp_window, fs)
+    score = score_resp_rate(rpm, conf)
+
+    if rpm == 0.0 or conf < 0.4 or n_cycles < 2:
+        flag = "NO_RESP_SIGNAL"
+    elif rpm < 8.0:
+        flag = "BRADIPNEA"
+    elif rpm <= 20.0:
+        flag = "RESP_NORMAL"
+    elif rpm <= 30.0:
+        flag = "TAQUIPNEA"
+    else:
+        flag = "RESP_ALTA"
+
+    return {
+        "resp_rpm": float(rpm),
+        "resp_confidence": float(conf),
+        "resp_n_cycles": int(n_cycles),
+        "score_resp_rate": int(score),
+        "resp_flags": [flag],
+        "source": "impedance",
+    }
+
+
+# ============================================================
+# 2. EDR LIGERO (RESPIRACIÓN A PARTIR DE ECG)
+# ============================================================
+
+def compute_rpm_edr(ecg_window: np.ndarray, fs: int = 250) -> float:
+    """
+    EDR simple: amplitud de R, interpolación y Welch.
+    Solo para contexto, NO para veto duro.
+    """
+    w = np.asarray(ecg_window, dtype=float)
+
+    # Mínimo ~10 s para respiración decente
+    if w.size < fs * 10 or not np.isfinite(w).all():
+        return 0.0
+
+    abs_w = np.abs(w)
+    min_height = np.percentile(abs_w, 75)
+    distance = int(fs * 0.25)  # 250 ms
+
+    peaks, props = find_peaks(abs_w, height=min_height, distance=distance)
+
+    if peaks.size < 4:
+        return 0.0
+
+    peak_times = peaks / fs
+    peak_amps = props["peak_heights"]
+
+    # Re-sample a 4 Hz
+    fs_resample = 4.0
+    t_new = np.arange(peak_times[0], peak_times[-1], 1.0 / fs_resample)
+    if t_new.size < 10:
+        return 0.0
+
+    f_interp = interp1d(peak_times, peak_amps, kind="linear", fill_value="extrapolate")
+    edr = f_interp(t_new)
+    edr = edr - np.mean(edr)
+
+    freqs, power = welch(edr, fs=fs_resample, nperseg=min(len(edr), 256))
+    mask = (freqs >= 0.1) & (freqs <= 0.75)  # 6–45 rpm
+
+    if not np.any(mask) or np.sum(power[mask]) == 0:
+        return 0.0
+
+    f_band = freqs[mask]
+    p_band = power[mask]
+    idx = int(np.argmax(p_band))
+    resp_hz = float(f_band[idx])
+    rpm = resp_hz * 60.0
+
+    # Clamp básico
+    rpm = float(np.clip(rpm, 4.0, 40.0))
+
+    return round(rpm, 1)
+
+
+def bloque_respiracion(resp_window: np.ndarray,
+                       fs: int = 50) -> dict:
+    rpm, conf, n_cycles, extra_flags = compute_resp_rpm(resp_window, fs)
+    score = score_resp_rate(rpm, conf)
+
+    if rpm == 0.0 or conf < 0.4 or n_cycles < 2:
+        main_flag = "NO_RESP_SIGNAL"
+    elif rpm < 8.0:
+        main_flag = "BRADIPNEA"
+    elif rpm <= 20.0:
+        main_flag = "RESP_NORMAL"
+    elif rpm <= 30.0:
+        main_flag = "TAQUIPNEA"
+    else:
+        main_flag = "RESP_ALTA"
+
+    # Combinamos flag principal con los flags adicionales (agonía, etc.)
+    resp_flags = [main_flag]
+    for f in extra_flags:
+        if f not in resp_flags:
+            resp_flags.append(f)
+
+    return {
+        "resp_rpm": float(rpm),
+        "resp_confidence": float(conf),
+        "resp_n_cycles": int(n_cycles),
+        "score_resp_rate": int(score),
+        "resp_flags": resp_flags,
+        "source": "impedance",
+    }
+
+hay algo que he borrado que tendria que ir esta parte, colocarlo en su lugar
+
+def compute_resp_rpm(resp_window: np.ndarray,
+                     fs: int = 50,
+                     max_rpm: float = 40.0) -> tuple[float, float, int, list[str]]:
+    ...
+    flags: list[str] = []
+
+    # --- aquí va todo tu cálculo actual ---
+    # al final, justo antes del return:
+
+    # Detección simple de posible respiración agónica:
+    # respiración muy lenta pero presente + buena confianza
+    if 4.0 <= rpm < 8.0 and confidence > 0.5:
+        flags.append("POSSIBLE_AGONAL_BREATHING")
+
+    return rpm, confidence, int(valid_periods.size), flags
+
+        resp = bloque_respiracion_v10(
+        ecg_window=ecg_window,
+        fs_ecg=fs_ecg,
+        score_caos=caos["score_caos"],
+        instability=caos.get("instability"),
+        resp_window=resp_window,
+        fs_resp=fs_resp,
+    )
+
+        # 2. Sin canal respiración: EDR solo si el ritmo no es caótico
+    if score_caos < 0 and ecg_window is not None and fs_ecg is not None:
+        # Extra: si la inestabilidad es alta, ni siquiera nos fiamos de EDR
+        if instability is not None and instability > 4.0:
+            return {
+                "resp_rpm": 0.0,
+                "resp_confidence": 0.0,
+                "resp_n_cycles": 0,
+                "score_resp_rate": 0,
+                "resp_flags": ["EDR_UNRELIABLE_DUE_CHAOS"],
+                "source": "none",
+            }
+
+        rpm_edr = compute_rpm_edr(ecg_window, fs_ecg)
+
+        # Umbral más estricto para confianza de EDR
+        if 8.0 <= rpm_edr <= 24.0:
+            conf = 0.6
+        elif 6.0 <= rpm_edr <= 30.0:
+            conf = 0.4
+        elif rpm_edr > 0:
+            conf = 0.1
+        else:
+            conf = 0.0
+
+        return {
+            "resp_rpm": float(rpm_edr),
+            "resp_confidence": float(conf),
+            "resp_n_cycles": -1,
+            "score_resp_rate": 0,  # EDR nunca hace veto duro
+            "resp_flags": ["EDR_ONLY"] if rpm_edr > 0 else ["EDR_NO_RPM"],
+            "source": "edr",
+        }
+
+        def bloque_respiracion_v10(ecg_window: np.ndarray,
+                           fs_ecg: int,
+                           score_caos: float,
+                           instability: float | None = None,
+                           resp_window: np.ndarray | None = None,
+                           fs_resp: int | None = None) -> dict:
+
+
+
+
+    # 1. Canal respiración real
+    if resp_window is not None and fs_resp is not None:
+        res = bloque_respiracion(resp_window, fs_resp)
+        res["source"] = "impedance"
+        return res
+
+        # 2. Sin canal respiración: EDR solo si el ritmo no es caótico
+    if score_caos < 0 and ecg_window is not None and fs_ecg is not None:
+        # Extra: si la inestabilidad es alta, ni siquiera nos fiamos de EDR
+        if instability is not None and instability > 4.0:
+            return {
+                "resp_rpm": 0.0,
+                "resp_confidence": 0.0,
+                "resp_n_cycles": 0,
+                "score_resp_rate": 0,
+                "resp_flags": ["EDR_UNRELIABLE_DUE_CHAOS"],
+                "source": "none",
+            }
+
+        rpm_edr = compute_rpm_edr(ecg_window, fs_ecg)
+
+        # Umbral más estricto para confianza de EDR
+        if 8.0 <= rpm_edr <= 24.0:
+            conf = 0.6
+        elif 6.0 <= rpm_edr <= 30.0:
+            conf = 0.4
+        elif rpm_edr > 0:
+            conf = 0.1
+        else:
+            conf = 0.0
+
+        return {
+            "resp_rpm": float(rpm_edr),
+            "resp_confidence": float(conf),
+            "resp_n_cycles": -1,
+            "score_resp_rate": 0,  # EDR nunca hace veto duro
+            "resp_flags": ["EDR_ONLY"] if rpm_edr > 0 else ["EDR_NO_RPM"],
+            "source": "edr",
+        }
+
+        # Ojo: score_resp_rate para fusión lo ponemos a 0, EDR NO hace veto duro
+        return {
+            "resp_rpm": float(rpm_edr),
+            "resp_confidence": float(conf),
+            "resp_n_cycles": -1,
+            "score_resp_rate": 0,
+            "resp_flags": ["EDR_ONLY"] if rpm_edr > 0 else ["EDR_NO_RPM"],
+            "source": "edr",
+        }
+
+    # 3. Nada utilizable
+    return {
+        "resp_rpm": 0.0,
+        "resp_confidence": 0.0,
+        "resp_n_cycles": 0,
+        "score_resp_rate": 0,
+        "resp_flags": ["NO_RESP_INFO"],
+        "source": "none",
+    }
+
+
+# ============================================================
+# 3. CEREBRO V10: FUSIÓN DE BLOQUES
+# ============================================================
+# Suponemos que YA tienes implementados:
+#   - bloque_velocimetro_v10(ecg_window, fs_ecg)
+#   - bloque_caos_v10_final(ecg_window, fs_ecg)
+#   - bloque_qrs_width(ecg_window, fs_ecg)
+#   - bloque_axis(ecg_window, fs_ecg)
+# Ajusta nombres si cambian en tu repo.
+
+
+def cerebro_v10(ecg_window: np.ndarray,
+                fs_ecg: int = 250,
+                resp_window: np.ndarray | None = None,
+                fs_resp: int | None = None) -> dict:
+    """
+    CEREBRO V10: decisión SHOCK / NO_SHOCK integrando:
+      - FC (velocímetro)
+      - CAOS (instability + SampEn + SDNN)
+      - RESPIRACIÓN (impedancia / EDR)
+      - QRS width
+      - Axis
+    """
+
+    # 1. Bloques individuales
+    caos = bloque_caos_v10_final(ecg_window, fs_ecg)
+    vel = bloque_velocimetro_v10(ecg_window, fs_ecg)
+    resp = bloque_respiracion_v10(
+        ecg_window=ecg_window,
+        fs_ecg=fs_ecg,
+        score_caos=caos["score_caos"],
+        resp_window=resp_window,
+        fs_resp=fs_resp,
+    )
+    qrs = bloque_qrs_width(ecg_window, fs_ecg)
+    axis = bloque_axis(ecg_window, fs_ecg)
+
+    # 2. Aplicar veto duro por respiración (solo impedancia, no EDR)
+    veto_resp = (
+        resp["source"] == "impedance"
+        and resp["score_resp_rate"] <= -2
+        and resp["resp_confidence"] >= 0.6
+    )
+
+    # 3. Fusionar scores si no hay veto
+    scores = {
+        "fc": vel.get("score_rate", 0),             # p.e. -3 a +2
+        "respiration": resp.get("score_resp_rate", 0),  # 0 o negativo si respiración
+        "caos": caos.get("score_caos", 0),          # -3 a +3
+        "qrs_width": qrs.get("score_width", 0),     # -2 a +3
+        "axis": axis.get("score_axis", 0),          # -2 a +3
+    }
+
+    weights = {
+        "fc": 0.15,
+        "respiration": 0.25,   # respiración tiene peso alto SOLO si existe
+        "caos": 0.25,
+        "qrs_width": 0.20,
+        "axis": 0.15,
+    }
+
+    # Si no tenemos respiración útil, poner peso 0 a respiración
+    if resp["source"] in ("none", "edr"):
+        weights["respiration"] = 0.0
+
+    score_final = 0.0
+    total_w = 0.0
+    for k, s in scores.items():
+        w = weights.get(k, 0.0)
+        score_final += s * w
+        total_w += w
+    if total_w > 0:
+        score_final /= total_w
+
+    # 4. Decisión final
+    if veto_resp:
+        final_decision = "NO_SHOCK"
+        primary_reason = "RESPIRACION_PRESENTE_IMPEDANCIA"
+    else:
+        if score_final >= 2.0:
+            final_decision = "SHOCK_ADVISED"
+            primary_reason = "SCORE_ALTO_RITMO_SHOCKABLE"
+        elif score_final >= 0.5:
+            final_decision = "SHOCK_CONSIDER"
+            primary_reason = "SCORE_INTERMEDIO"
+        else:
+            final_decision = "NO_SHOCK"
+            primary_reason = "SCORE_BAJO"
+
+    return {
+        "final_decision": final_decision,
+        "final_score": float(score_final),
+        "primary_reason": primary_reason,
+        "blocks": {
+            "caos": caos,
+            "velocimetro": vel,
+            "respiracion": resp,
+            "qrs_width": qrs,
+            "axis": axis,
+        },
+    }
+
+    import numpy as np
+from scipy.signal import find_peaks
+
+def compute_resp_rpm(resp_window: np.ndarray,
+                     fs: int = 50,
+                     max_rpm: float = 40.0
+                     ) -> tuple[float, float, int, list[str]]:
+    """
+    Calcula respiraciones por minuto (RPM) a partir de señal de impedancia / respiración.
+
+    Devuelve:
+      - rpm: respiraciones por minuto
+      - confidence: 0.0–1.0
+      - n_cycles: nº de ciclos respiratorios válidos detectados
+      - flags: lista de flags cualitativos (p.ej. POSSIBLE_AGONAL_BREATHING)
+    """
+    w = np.asarray(resp_window, dtype=float)
+
+    if w.size < fs * 5 or not np.isfinite(w).all():
+        return 0.0, 0.0, 0, []
+
+    # Quitar media
+    w = w - np.mean(w)
+
+    # Detectar picos (máximos) de respiración
+    # Se asume rango 4–40 rpm → periodos 1.5–15 s
+    min_dist_sec = 1.0   # no permitimos respiraciones más rápidas de 60 rpm
+    min_dist = int(min_dist_sec * fs)
+
+    peaks, _ = find_peaks(w, distance=min_dist)
+
+    if peaks.size < 2:
+        return 0.0, 0.0, int(peaks.size), []
+
+    # Intervalos entre picos en segundos
+    intervals = np.diff(peaks) / fs
+
+    # Filtrar intervalos fisiológicos
+    # 4–40 rpm → periodos 1.5–15 s
+    valid_mask = (intervals >= 1.5) & (intervals <= 15.0)
+    valid_int = intervals[valid_mask]
+
+    if valid_int.size < 2:
+        return 0.0, 0.0, int(valid_int.size), []
+
+    mean_T = float(np.mean(valid_int))
+    if mean_T <= 0:
+        return 0.0, 0.0, int(valid_int.size), []
+
+    rpm = 60.0 / mean_T
+
+    # Confianza: baja variabilidad = más confiable
+    std_T = float(np.std(valid_int, ddof=1))
+    cv_T = std_T / mean_T if mean_T > 0 else 1.0
+    confidence = float(np.clip(1.0 - cv_T, 0.0, 1.0))
+
+    # Clamp fisiológico
+    if not np.isfinite(rpm) or rpm <= 0:
+        rpm = 0.0
+        confidence = 0.0
+    else:
+        rpm = float(np.clip(rpm, 2.0, max_rpm))
+
+    # --- Flags adicionales ---
+    flags: list[str] = []
+
+    # Detección simple de patrón agónico:
+    # respiración muy lenta pero presente + buena confianza
+    if 4.0 <= rpm < 8.0 and confidence > 0.5:
+        flags.append("POSSIBLE_AGONAL_BREATHING")
+
+    return rpm, confidence, int(valid_int.size), flags
+def score_resp_rate(rpm: float, confidence: float) -> int:
+    """
+    Score respiratorio simple para cerebro:
+      0  = normal
+      1  = leve alteración
+      2  = grave
+      3  = muy grave / riesgo vital
+    """
+    if confidence < 0.4 or rpm <= 0:
+        return 0
+
+    if rpm < 8.0:
+        return 3     # apnea / agónica grave
+    if rpm < 12.0:
+        return 2     # bradipnea
+    if rpm <= 20.0:
+        return 0     # normal
+    if rpm <= 30.0:
+        return 1     # taquipnea
+    return 2         # hiperventilación severa
+
+
+def bloque_respiracion(resp_window: np.ndarray,
+                       fs: int = 50) -> dict:
+    """
+    Bloque RESPIRACIÓN usando canal de impedancia / respiración.
+    """
+    rpm, conf, n_cycles, extra_flags = compute_resp_rpm(resp_window, fs)
+    score = score_resp_rate(rpm, conf)
+
+    if rpm == 0.0 or conf < 0.4 or n_cycles < 2:
+        main_flag = "NO_RESP_SIGNAL"
+    elif rpm < 8.0:
+        main_flag = "BRADIPNEA"
+    elif rpm <= 20.0:
+        main_flag = "RESP_NORMAL"
+    elif rpm <= 30.0:
+        main_flag = "TAQUIPNEA"
+    else:
+        main_flag = "RESP_ALTA"
+
+    resp_flags = [main_flag]
+    for f in extra_flags:
+        if f not in resp_flags:
+            resp_flags.append(f)
+
+    return {
+        "resp_rpm": float(rpm),
+        "resp_confidence": float(conf),
+        "resp_n_cycles": int(n_cycles),
+        "score_resp_rate": int(score),
+        "resp_flags": resp_flags,
+        "source": "impedance",
+    }
+from scipy.signal import find_peaks, welch
+from scipy.interpolate import interp1d
+
+def compute_rpm_edr(ecg_window: np.ndarray, fs: int = 250) -> float:
+    """
+    RPM derivadas de ECG (EDR) por modulación de amplitud de R.
+    Si no es fiable, devuelve 0.0
+    """
+    w = np.asarray(ecg_window, dtype=float)
+
+    if w.size < fs * 5 or not np.isfinite(w).all():
+        return 0.0
+
+    # Detectar picos R (simplificado, asumiendo QRS visibles)
+    min_height = np.percentile(np.abs(w), 75)
+    distance = int(fs * 0.25)  # ≥250 ms
+
+    peaks, props = find_peaks(w, height=min_height, distance=distance)
+
+    if peaks.size < 4:
+        return 0.0
+
+    peak_times = peaks / fs
+    peak_amps = props["peak_heights"]
+
+    fs_resample = 4.0
+    t_new = np.arange(peak_times[0], peak_times[-1], 1.0 / fs_resample)
+    if t_new.size < 10:
+        return 0.0
+
+    f_interp = interp1d(peak_times, peak_amps, kind="linear", fill_value="extrapolate")
+    edr = f_interp(t_new)
+    edr = edr - np.mean(edr)
+
+    freqs, power = welch(edr, fs=fs_resample, nperseg=min(edr.size, 256))
+
+    mask = (freqs >= 0.1) & (freqs <= 0.75)  # ~6–45 rpm
+    if not np.any(mask) or np.sum(power[mask]) == 0:
+        return 0.0
+
+    f_band = freqs[mask]
+    p_band = power[mask]
+    idx = np.argmax(p_band)
+    resp_hz = f_band[idx]
+
+    rpm = float(resp_hz * 60.0)
+    if rpm <= 0 or not np.isfinite(rpm):
+        return 0.0
+
+    # Clamp razonable para EDR
+    return float(np.clip(rpm, 4.0, 30.0))
+def bloque_respiracion_v10(ecg_window: np.ndarray,
+                           fs_ecg: int,
+                           score_caos: float,
+                           instability: float | None = None,
+                           resp_window: np.ndarray | None = None,
+                           fs_resp: int | None = None) -> dict:
+    """
+    Wrapper de respiración para el cerebro V10.
+
+    Prioridad:
+      1) Canal de impedancia (si disponible)
+      2) EDR por ECG (solo si ritmo NO caótico y baja inestabilidad)
+    """
+    # 1. Si tenemos canal respiratorio dedicado → usarlo como gold standard
+    if resp_window is not None and fs_resp is not None:
+        return bloque_respiracion(resp_window, fs_resp)
+
+    # 2. Sin canal respiración: EDR solo si el ritmo no es caótico
+    if score_caos < 0 and ecg_window is not None and fs_ecg is not None:
+        # Si la inestabilidad es alta, ni siquiera nos fiamos de EDR
+        if instability is not None and instability > 4.0:
+            return {
+                "resp_rpm": 0.0,
+                "resp_confidence": 0.0,
+                "resp_n_cycles": 0,
+                "score_resp_rate": 0,
+                "resp_flags": ["EDR_UNRELIABLE_DUE_CHAOS"],
+                "source": "none",
+            }
+
+        rpm_edr = compute_rpm_edr(ecg_window, fs_ecg)
+
+        # Umbrales de confianza más estrictos
+        if 8.0 <= rpm_edr <= 24.0:
+            conf = 0.6
+        elif 6.0 <= rpm_edr <= 30.0:
+            conf = 0.4
+        elif rpm_edr > 0:
+            conf = 0.1
+        else:
+            conf = 0.0
+
+        return {
+            "resp_rpm": float(rpm_edr),
+            "resp_confidence": float(conf),
+            "resp_n_cycles": -1,
+            "score_resp_rate": 0,  # EDR no hace veto duro
+            "resp_flags": ["EDR_ONLY"] if rpm_edr > 0 else ["EDR_NO_RPM"],
+            "source": "edr",
+        }
+
+    # 3. Si el ritmo es caótico o no se puede medir respiración, devolvemos neutro
+    return {
+        "resp_rpm": 0.0,
+        "resp_confidence": 0.0,
+        "resp_n_cycles": 0,
+        "score_resp_rate": 0,
+        "resp_flags": ["NO_RESP_ESTIMATE"],
+        "source": "none",
+    }
+caos = bloque_caos_v10_final(ecg_window, fs_ecg)
+
+resp = bloque_respiracion_v10(
+    ecg_window=ecg_window,
+    fs_ecg=fs_ecg,
+    score_caos=caos["score_caos"],
+    instability=caos.get("instability"),
+    resp_window=resp_window,   # si lo tienes
+    fs_resp=fs_resp,           # si lo tienes
+)
+
+ahora nuevas implementaciones
+def analyze_agonal_pattern(rpm: float,
+                           confidence: float) -> str:
+    """
+    Clasifica patrón respiratorio a nivel alto.
+
+    Categorías:
+      - NO_RESP            → No hay dato fiable
+      - NORMAL_BREATHING   → 8–20 rpm
+      - TACHYPNEA          → >20 rpm
+      - SEVERE_BRADYPNEA   → 6–8 rpm
+      - POSSIBLE_AGONAL    → 4–6 rpm
+      - APNEA_OR_NO_BREATH → <4 rpm (>0 o 0)
+    """
+    if confidence < 0.4 or rpm <= 0:
+        return "NO_RESP"
+
+    if rpm >= 20.0:
+        return "TACHYPNEA"
+
+    if rpm >= 8.0:
+        return "NORMAL_BREATHING"
+
+    # Aquí ya rpm < 8
+    if rpm < 4.0:
+        return "APNEA_OR_NO_BREATH"
+
+    if rpm < 6.0:
+        return "POSSIBLE_AGONAL_BREATHING"
+
+    return "SEVERE_BRADYPNEA"
+def bloque_respiracion(resp_window: np.ndarray,
+                       fs: int = 50) -> dict:
+    """
+    Bloque RESPIRACIÓN usando canal de impedancia / respiración.
+    """
+    rpm, conf, n_cycles, extra_flags = compute_resp_rpm(resp_window, fs)
+    score = score_resp_rate(rpm, conf)
+
+    # Flag principal simple
+    if rpm == 0.0 or conf < 0.4 or n_cycles < 2:
+        main_flag = "NO_RESP_SIGNAL"
+    elif rpm < 8.0:
+        main_flag = "BRADYPNEA"
+    elif rpm <= 20.0:
+        main_flag = "RESP_NORMAL"
+    elif rpm <= 30.0:
+        main_flag = "TAQUIPNEA"
+    else:
+        main_flag = "RESP_ALTA"
+
+    resp_flags = [main_flag]
+    for f in extra_flags:
+        if f not in resp_flags:
+            resp_flags.append(f)
+
+    # NUEVO: patrón de alto nivel (incluye agónica)
+    resp_pattern = analyze_agonal_pattern(rpm, conf)
+    if resp_pattern == "POSSIBLE_AGONAL_BREATHING" \
+       and "POSSIBLE_AGONAL_BREATHING" not in resp_flags:
+        resp_flags.append("POSSIBLE_AGONAL_BREATHING")
+
+    return {
+        "resp_rpm": float(rpm),
+        "resp_confidence": float(conf),
+        "resp_n_cycles": int(n_cycles),
+        "score_resp_rate": int(score),
+        "resp_flags": resp_flags,
+        "resp_pattern": resp_pattern,   # ← NUEVO
+        "source": "impedance",
+    }
+def bloque_respiracion_v10(ecg_window: np.ndarray,
+                           fs_ecg: int,
+                           score_caos: float,
+                           instability: float | None = None,
+                           resp_window: np.ndarray | None = None,
+                           fs_resp: int | None = None) -> dict:
+    """
+    Wrapper de respiración para el cerebro V10.
+
+    Prioridad:
+      1) Canal de impedancia (si disponible)
+      2) EDR por ECG (solo si ritmo NO caótico y baja inestabilidad)
+    """
+    # 1. Si tenemos canal respiratorio dedicado → usarlo como referencia
+    if resp_window is not None and fs_resp is not None and resp_window.size > 0:
+        return bloque_respiracion(resp_window, fs_resp)
+
+    # 2. Sin canal respiración: EDR solo si el ritmo no es caótico
+    if score_caos < 0 and ecg_window is not None and fs_ecg is not None:
+        # Veto por inestabilidad: mucho caos → EDR basura
+        if instability is not None and instability > 4.0:
+            return {
+                "resp_rpm": 0.0,
+                "resp_confidence": 0.0,
+                "resp_n_cycles": 0,
+                "score_resp_rate": 0,
+                "resp_flags": ["EDR_UNRELIABLE_DUE_CHAOS"],
+                "resp_pattern": "NO_RESP",
+                "source": "none",
+            }
+
+        rpm_edr = compute_rpm_edr(ecg_window, fs_ecg)
+
+        # Umbrales de confianza estrictos para EDR
+        if 8.0 <= rpm_edr <= 24.0:
+            conf = 0.6
+        elif 6.0 <= rpm_edr <= 30.0 and rpm_edr > 0:
+            conf = 0.4
+        elif rpm_edr > 0:
+            conf = 0.1
+        else:
+            conf = 0.0
+
+        resp_pattern = analyze_agonal_pattern(rpm_edr, conf) if conf > 0 else "NO_RESP"
+
+        flags = []
+        if rpm_edr > 0:
+            flags.append("EDR_ONLY")
+        else:
+            flags.append("EDR_NO_RPM")
+
+        # No usamos EDR para veto duro, solo contexto suave
+        return {
+            "resp_rpm": float(rpm_edr),
+            "resp_confidence": float(conf),
+            "resp_n_cycles": -1,
+            "score_resp_rate": 0,
+            "resp_flags": flags,
+            "resp_pattern": resp_pattern,
+            "source": "edr",
+        }
+
+    # 3. Si el ritmo es caótico o no se puede medir respiración, devolvemos neutro
+    return {
+        "resp_rpm": 0.0,
+        "resp_confidence": 0.0,
+        "resp_n_cycles": 0,
+        "score_resp_rate": 0,
+        "resp_flags": ["NO_RESP_ESTIMATE"],
+        "resp_pattern": "NO_RESP",
+        "source": "none",
+    }
+def detect_pre_arrest_scenario(hr_bpm: float,
+                               hr_confidence: float | None,
+                               resp_rpm: float,
+                               resp_conf: float,
+                               resp_pattern: str,
+                               score_caos: float,
+                               instability: float) -> dict:
+    """
+    Detecta el escenario 'se nos apaga delante':
+      - Bradicardia
+      - Respiración agónica o muy lenta
+      - Caos aún no masivo (pre-FV)
+    """
+    scenario = {
+        "scenario_detected": False,
+        "scenario_type": "NONE",
+        "recommend_cpr": False,
+        "reason": "",
+    }
+
+    if hr_confidence is not None and hr_confidence < 40:
+        return scenario
+
+    # Condición base: datos respiratorios decentes
+    if resp_conf < 0.5 or resp_pattern == "NO_RESP":
+        return scenario
+
+    # Bradicardia + respiración agónica / bradipnea severa
+    brady = 30.0 <= hr_bpm <= 60.0
+    very_brady = hr_bpm < 40.0
+
+    agonal_like = resp_pattern == "POSSIBLE_AGONAL_BREATHING"
+    severe_brady_resp = resp_pattern == "SEVERE_BRADYPNEA"
+    apnea_like = resp_pattern == "APNEA_OR_NO_BREATH"
+
+    # Caos subclínico: no FV franca todavía
+    pre_caos = -1.0 <= score_caos <= 2.0 and instability >= 3.0
+
+    if (brady and (agonal_like or severe_brady_resp or apnea_like) and pre_caos):
+        scenario["scenario_detected"] = True
+        scenario["scenario_type"] = "PRE_ARREST_BRADY_AGONAL"
+        scenario["recommend_cpr"] = True
+
+        msg = (
+            f"HR={hr_bpm:.0f} bpm, "
+            f"RR={resp_rpm:.1f} rpm ({resp_pattern}), "
+            f"instability={instability:.1f}, score_caos={score_caos:.1f}"
+        )
+        scenario["reason"] = msg
+
+    return scenario
+def apply_resp_agonal_override(base_decision: str,
+                               pre_arrest_scenario: dict) -> str:
+    """
+    Ajuste final de decisión:
+      - Si hay escenario PRE_ARREST_BRADY_AGONAL → NO_SHOCK_RCP
+      - En cualquier otro caso → se mantiene la decisión base.
+    """
+    if not pre_arrest_scenario.get("scenario_detected", False):
+        return base_decision
+
+    if pre_arrest_scenario.get("scenario_type") == "PRE_ARREST_BRADY_AGONAL":
+        # Aquí el mensaje clave NO es 'no shock', es 'RCP YA'.
+        return "NO_SHOCK_RCP_ADVISED"
+
+    return base_decision
+vel = bloque_frecuencia(ecg_window, fs_ecg)          # ya lo tienes
+caos = bloque_caos_v10_final(ecg_window, fs_ecg)     # ya lo tienes
+resp = bloque_respiracion_v10(ecg_window, fs_ecg,
+                              score_caos=caos["score_caos"],
+                              instability=caos.get("instability"),
+                              resp_window=resp_window,
+                              fs_resp=fs_resp)
+
+# 1) Decisión base (lo que ya hacías con scores)
+base_decision = decision_v10_base(vel, caos, resp, qrs, axis)
+
+# 2) Detectar escenario pre-paro
+pre_arrest = detect_pre_arrest_scenario(
+    hr_bpm=vel["bpm"],
+    hr_confidence=None,  # si no tienes, pon None
+    resp_rpm=resp["resp_rpm"],
+    resp_conf=resp["resp_confidence"],
+    resp_pattern=resp["resp_pattern"],
+    score_caos=caos["score_caos"],
+    instability=caos["instability"],
+)
+
+# 3) Ajustar decisión final
+final_decision = apply_resp_agonal_override(base_decision, pre_arrest)
+
+añadir
+
+def compute_rpm_edr_mejorado(ecg_window: np.ndarray, fs: int = 250) -> tuple[float, float]:
+    """
+    Versión que también calcula confianza basada en regularidad RR.
+    """
+    rpm = compute_rpm_edr(ecg_window, fs)
+    
+    w = np.asarray(ecg_window, dtype=float)
+    if w.size < fs * 3:
+        return rpm, 0.0
+    
+    min_height = np.percentile(np.abs(w), 75)
+    peaks, _ = find_peaks(w, height=min_height, distance=int(fs * 0.25))
+    
+    if len(peaks) >= 4:
+        rr = np.diff(peaks) / fs
+        if np.mean(rr) > 0:
+            cv = np.std(rr) / np.mean(rr)
+            cv = min(cv, 1.0)
+            rr_confidence = max(0.0, 1.0 - cv)
+        else:
+            rr_confidence = 0.3
+    else:
+        rr_confidence = 0.3
+    
+    return float(rpm), float(rr_confidence)
+
+    cambiar 
+    rpm_edr = compute_rpm_edr(ecg_window, fs_ecg)
+
+if 8.0 <= rpm_edr <= 24.0:
+    conf = 0.6
+elif 6.0 <= rpm_edr <= 30.0 and rpm_edr > 0:
+    conf = 0.4
+elif rpm_edr > 0:
+    conf = 0.1
+else:
+    conf = 0.0
+
+    por rpm_edr, rr_conf = compute_rpm_edr_mejorado(ecg_window, fs_ecg)
+
+# Conf fisiológica por rango (como ya tenías)
+if 8.0 <= rpm_edr <= 24.0:
+    phys_conf = 0.6
+elif 6.0 <= rpm_edr <= 30.0 and rpm_edr > 0:
+    phys_conf = 0.4
+elif rpm_edr > 0:
+    phys_conf = 0.1
+else:
+    phys_conf = 0.0
+
+# Confianza final combinando fisiología + regularidad RR
+conf = phys_conf * rr_conf
+
+
+algo asi tambien 
+
+import numpy as np
+from scipy.signal import find_peaks
+
+def compute_resp_rpm(resp_window: np.ndarray,
+                     fs: int = 50,
+                     max_rpm: float = 40.0
+                     ) -> tuple[float, float, int, list[str]]:
+    """
+    Calcula respiraciones por minuto (RPM) a partir de señal de impedancia / respiración.
+
+    Devuelve:
+      - rpm: respiraciones por minuto
+      - confidence: 0.0–1.0
+      - n_cycles: nº de ciclos respiratorios válidos detectados
+      - flags: lista de flags cualitativos (p.ej. POSSIBLE_AGONAL_BREATHING)
+    """
+    w = np.asarray(resp_window, dtype=float)
+
+    if w.size < fs * 5 or not np.isfinite(w).all():
+        return 0.0, 0.0, 0, []
+
+    # Quitar media
+    w = w - np.mean(w)
+
+    # Detectar picos (máximos) de respiración
+    # Se asume rango 4–40 rpm → periodos 1.5–15 s
+    min_dist_sec = 1.0   # no permitimos respiraciones más rápidas de 60 rpm
+    min_dist = int(min_dist_sec * fs)
+
+    peaks, _ = find_peaks(w, distance=min_dist)
+
+    if peaks.size < 2:
+        return 0.0, 0.0, int(peaks.size), []
+
+    # Intervalos entre picos en segundos
+    intervals = np.diff(peaks) / fs
+
+    # Filtrar intervalos fisiológicos
+    # 4–40 rpm → periodos 1.5–15 s
+    valid_mask = (intervals >= 1.5) & (intervals <= 15.0)
+    valid_int = intervals[valid_mask]
+
+    if valid_int.size < 2:
+        return 0.0, 0.0, int(valid_int.size), []
+
+    mean_T = float(np.mean(valid_int))
+    if mean_T <= 0:
+        return 0.0, 0.0, int(valid_int.size), []
+
+    rpm = 60.0 / mean_T
+
+    # Confianza: baja variabilidad = más confiable
+    std_T = float(np.std(valid_int, ddof=1))
+    cv_T = std_T / mean_T if mean_T > 0 else 1.0
+    confidence = float(np.clip(1.0 - cv_T, 0.0, 1.0))
+
+    # Clamp fisiológico
+    if not np.isfinite(rpm) or rpm <= 0:
+        rpm = 0.0
+        confidence = 0.0
+    else:
+        rpm = float(np.clip(rpm, 2.0, max_rpm))
+
+    # --- Flags adicionales ---
+    flags: list[str] = []
+
+    # Detección simple de patrón agónico:
+    # respiración muy lenta pero presente + buena confianza
+    if 4.0 <= rpm < 8.0 and confidence > 0.5:
+        flags.append("POSSIBLE_AGONAL_BREATHING")
+
+    return rpm, confidence, int(valid_int.size), flags
+def score_resp_rate(rpm: float, confidence: float) -> int:
+    """
+    Score respiratorio simple para cerebro:
+      0  = normal
+      1  = leve alteración
+      2  = grave
+      3  = muy grave / riesgo vital
+    """
+    if confidence < 0.4 or rpm <= 0:
+        return 0
+
+    if rpm < 8.0:
+        return 3     # apnea / agónica grave
+    if rpm < 12.0:
+        return 2     # bradipnea
+    if rpm <= 20.0:
+        return 0     # normal
+    if rpm <= 30.0:
+        return 1     # taquipnea
+    return 2         # hiperventilación severa
+
+
+def bloque_respiracion(resp_window: np.ndarray,
+                       fs: int = 50) -> dict:
+    """
+    Bloque RESPIRACIÓN usando canal de impedancia / respiración.
+    """
+    rpm, conf, n_cycles, extra_flags = compute_resp_rpm(resp_window, fs)
+    score = score_resp_rate(rpm, conf)
+
+    if rpm == 0.0 or conf < 0.4 or n_cycles < 2:
+        main_flag = "NO_RESP_SIGNAL"
+    elif rpm < 8.0:
+        main_flag = "BRADIPNEA"
+    elif rpm <= 20.0:
+        main_flag = "RESP_NORMAL"
+    elif rpm <= 30.0:
+        main_flag = "TAQUIPNEA"
+    else:
+        main_flag = "RESP_ALTA"
+
+    resp_flags = [main_flag]
+    for f in extra_flags:
+        if f not in resp_flags:
+            resp_flags.append(f)
+
+    return {
+        "resp_rpm": float(rpm),
+        "resp_confidence": float(conf),
+        "resp_n_cycles": int(n_cycles),
+        "score_resp_rate": int(score),
+        "resp_flags": resp_flags,
+        "source": "impedance",
+    }
+from scipy.signal import find_peaks, welch
+from scipy.interpolate import interp1d
+
+def compute_rpm_edr(ecg_window: np.ndarray, fs: int = 250) -> float:
+    """
+    RPM derivadas de ECG (EDR) por modulación de amplitud de R.
+    Si no es fiable, devuelve 0.0
+    """
+    w = np.asarray(ecg_window, dtype=float)
+
+    if w.size < fs * 5 or not np.isfinite(w).all():
+        return 0.0
+
+    # Detectar picos R (simplificado, asumiendo QRS visibles)
+    min_height = np.percentile(np.abs(w), 75)
+    distance = int(fs * 0.25)  # ≥250 ms
+
+    peaks, props = find_peaks(w, height=min_height, distance=distance)
+
+    if peaks.size < 4:
+        return 0.0
+
+    peak_times = peaks / fs
+    peak_amps = props["peak_heights"]
+
+    fs_resample = 4.0
+    t_new = np.arange(peak_times[0], peak_times[-1], 1.0 / fs_resample)
+    if t_new.size < 10:
+        return 0.0
+
+    f_interp = interp1d(peak_times, peak_amps, kind="linear", fill_value="extrapolate")
+    edr = f_interp(t_new)
+    edr = edr - np.mean(edr)
+
+    freqs, power = welch(edr, fs=fs_resample, nperseg=min(edr.size, 256))
+
+    mask = (freqs >= 0.1) & (freqs <= 0.75)  # ~6–45 rpm
+    if not np.any(mask) or np.sum(power[mask]) == 0:
+        return 0.0
+
+    f_band = freqs[mask]
+    p_band = power[mask]
+    idx = np.argmax(p_band)
+    resp_hz = f_band[idx]
+
+    rpm = float(resp_hz * 60.0)
+    if rpm <= 0 or not np.isfinite(rpm):
+        return 0.0
+
+    # Clamp razonable para EDR
+    return float(np.clip(rpm, 4.0, 30.0))
+def bloque_respiracion_v10(ecg_window: np.ndarray,
+                           fs_ecg: int,
+                           score_caos: float,
+                           instability: float | None = None,
+                           resp_window: np.ndarray | None = None,
+                           fs_resp: int | None = None) -> dict:
+    """
+    Wrapper de respiración para el cerebro V10.
+
+    Prioridad:
+      1) Canal de impedancia (si disponible)
+      2) EDR por ECG (solo si ritmo NO caótico y baja inestabilidad)
+    """
+    # 1. Si tenemos canal respiratorio dedicado → usarlo como gold standard
+    if resp_window is not None and fs_resp is not None:
+        return bloque_respiracion(resp_window, fs_resp)
+
+    # 2. Sin canal respiración: EDR solo si el ritmo no es caótico
+    if score_caos < 0 and ecg_window is not None and fs_ecg is not None:
+        # Si la inestabilidad es alta, ni siquiera nos fiamos de EDR
+        if instability is not None and instability > 4.0:
+            return {
+                "resp_rpm": 0.0,
+                "resp_confidence": 0.0,
+                "resp_n_cycles": 0,
+                "score_resp_rate": 0,
+                "resp_flags": ["EDR_UNRELIABLE_DUE_CHAOS"],
+                "source": "none",
+            }
+
+        rpm_edr = compute_rpm_edr(ecg_window, fs_ecg)
+
+        # Umbrales de confianza más estrictos
+        if 8.0 <= rpm_edr <= 24.0:
+            conf = 0.6
+        elif 6.0 <= rpm_edr <= 30.0:
+            conf = 0.4
+        elif rpm_edr > 0:
+            conf = 0.1
+        else:
+            conf = 0.0
+
+        return {
+            "resp_rpm": float(rpm_edr),
+            "resp_confidence": float(conf),
+            "resp_n_cycles": -1,
+            "score_resp_rate": 0,  # EDR no hace veto duro
+            "resp_flags": ["EDR_ONLY"] if rpm_edr > 0 else ["EDR_NO_RPM"],
+            "source": "edr",
+        }
+
+    # 3. Si el ritmo es caótico o no se puede medir respiración, devolvemos neutro
+    return {
+        "resp_rpm": 0.0,
+        "resp_confidence": 0.0,
+        "resp_n_cycles": 0,
+        "score_resp_rate": 0,
+        "resp_flags": ["NO_RESP_ESTIMATE"],
+        "source": "none",
+    }
+caos = bloque_caos_v10_final(ecg_window, fs_ecg)
+
+resp = bloque_respiracion_v10(
+    ecg_window=ecg_window,
+    fs_ecg=fs_ecg,
+    score_caos=caos["score_caos"],
+    instability=caos.get("instability"),
+    resp_window=resp_window,   # si lo tienes
+    fs_resp=fs_resp,           # si lo tienes
+)
+
+ahora nuevas implementaciones
+def analyze_agonal_pattern(rpm: float,
+                           confidence: float) -> str:
+    """
+    Clasifica patrón respiratorio a nivel alto.
+
+    Categorías:
+      - NO_RESP            → No hay dato fiable
+      - NORMAL_BREATHING   → 8–20 rpm
+      - TACHYPNEA          → >20 rpm
+      - SEVERE_BRADYPNEA   → 6–8 rpm
+      - POSSIBLE_AGONAL    → 4–6 rpm
+      - APNEA_OR_NO_BREATH → <4 rpm (>0 o 0)
+    """
+    if confidence < 0.4 or rpm <= 0:
+        return "NO_RESP"
+
+    if rpm >= 20.0:
+        return "TACHYPNEA"
+
+    if rpm >= 8.0:
+        return "NORMAL_BREATHING"
+
+    # Aquí ya rpm < 8
+    if rpm < 4.0:
+        return "APNEA_OR_NO_BREATH"
+
+    if rpm < 6.0:
+        return "POSSIBLE_AGONAL_BREATHING"
+
+    return "SEVERE_BRADYPNEA"
+def bloque_respiracion(resp_window: np.ndarray,
+                       fs: int = 50) -> dict:
+    """
+    Bloque RESPIRACIÓN usando canal de impedancia / respiración.
+    """
+    rpm, conf, n_cycles, extra_flags = compute_resp_rpm(resp_window, fs)
+    score = score_resp_rate(rpm, conf)
+
+    # Flag principal simple
+    if rpm == 0.0 or conf < 0.4 or n_cycles < 2:
+        main_flag = "NO_RESP_SIGNAL"
+    elif rpm < 8.0:
+        main_flag = "BRADYPNEA"
+    elif rpm <= 20.0:
+        main_flag = "RESP_NORMAL"
+    elif rpm <= 30.0:
+        main_flag = "TAQUIPNEA"
+    else:
+        main_flag = "RESP_ALTA"
+
+    resp_flags = [main_flag]
+    for f in extra_flags:
+        if f not in resp_flags:
+            resp_flags.append(f)
+
+    # NUEVO: patrón de alto nivel (incluye agónica)
+    resp_pattern = analyze_agonal_pattern(rpm, conf)
+    if resp_pattern == "POSSIBLE_AGONAL_BREATHING" \
+       and "POSSIBLE_AGONAL_BREATHING" not in resp_flags:
+        resp_flags.append("POSSIBLE_AGONAL_BREATHING")
+
+    return {
+        "resp_rpm": float(rpm),
+        "resp_confidence": float(conf),
+        "resp_n_cycles": int(n_cycles),
+        "score_resp_rate": int(score),
+        "resp_flags": resp_flags,
+        "resp_pattern": resp_pattern,   # ← NUEVO
+        "source": "impedance",
+    }
+def bloque_respiracion_v10(ecg_window: np.ndarray,
+                           fs_ecg: int,
+                           score_caos: float,
+                           instability: float | None = None,
+                           resp_window: np.ndarray | None = None,
+                           fs_resp: int | None = None) -> dict:
+    """
+    Wrapper de respiración para el cerebro V10.
+
+    Prioridad:
+      1) Canal de impedancia (si disponible)
+      2) EDR por ECG (solo si ritmo NO caótico y baja inestabilidad)
+    """
+    # 1. Si tenemos canal respiratorio dedicado → usarlo como referencia
+    if resp_window is not None and fs_resp is not None and resp_window.size > 0:
+        return bloque_respiracion(resp_window, fs_resp)
+
+    # 2. Sin canal respiración: EDR solo si el ritmo no es caótico
+    if score_caos < 0 and ecg_window is not None and fs_ecg is not None:
+        # Veto por inestabilidad: mucho caos → EDR basura
+        if instability is not None and instability > 4.0:
+            return {
+                "resp_rpm": 0.0,
+                "resp_confidence": 0.0,
+                "resp_n_cycles": 0,
+                "score_resp_rate": 0,
+                "resp_flags": ["EDR_UNRELIABLE_DUE_CHAOS"],
+                "resp_pattern": "NO_RESP",
+                "source": "none",
+            }
+
+        rpm_edr = compute_rpm_edr(ecg_window, fs_ecg)
+
+        # Umbrales de confianza estrictos para EDR
+        if 8.0 <= rpm_edr <= 24.0:
+            conf = 0.6
+        elif 6.0 <= rpm_edr <= 30.0 and rpm_edr > 0:
+            conf = 0.4
+        elif rpm_edr > 0:
+            conf = 0.1
+        else:
+            conf = 0.0
+
+        resp_pattern = analyze_agonal_pattern(rpm_edr, conf) if conf > 0 else "NO_RESP"
+
+        flags = []
+        if rpm_edr > 0:
+            flags.append("EDR_ONLY")
+        else:
+            flags.append("EDR_NO_RPM")
+
+        # No usamos EDR para veto duro, solo contexto suave
+        return {
+            "resp_rpm": float(rpm_edr),
+            "resp_confidence": float(conf),
+            "resp_n_cycles": -1,
+            "score_resp_rate": 0,
+            "resp_flags": flags,
+            "resp_pattern": resp_pattern,
+            "source": "edr",
+        }
+
+    # 3. Si el ritmo es caótico o no se puede medir respiración, devolvemos neutro
+    return {
+        "resp_rpm": 0.0,
+        "resp_confidence": 0.0,
+        "resp_n_cycles": 0,
+        "score_resp_rate": 0,
+        "resp_flags": ["NO_RESP_ESTIMATE"],
+        "resp_pattern": "NO_RESP",
+        "source": "none",
+    }
+def detect_pre_arrest_scenario(hr_bpm: float,
+                               hr_confidence: float | None,
+                               resp_rpm: float,
+                               resp_conf: float,
+                               resp_pattern: str,
+                               score_caos: float,
+                               instability: float) -> dict:
+    """
+    Detecta el escenario 'se nos apaga delante':
+      - Bradicardia
+      - Respiración agónica o muy lenta
+      - Caos aún no masivo (pre-FV)
+    """
+    scenario = {
+        "scenario_detected": False,
+        "scenario_type": "NONE",
+        "recommend_cpr": False,
+        "reason": "",
+    }
+
+    if hr_confidence is not None and hr_confidence < 40:
+        return scenario
+
+    # Condición base: datos respiratorios decentes
+    if resp_conf < 0.5 or resp_pattern == "NO_RESP":
+        return scenario
+
+    # Bradicardia + respiración agónica / bradipnea severa
+    brady = 30.0 <= hr_bpm <= 60.0
+    very_brady = hr_bpm < 40.0
+
+    agonal_like = resp_pattern == "POSSIBLE_AGONAL_BREATHING"
+    severe_brady_resp = resp_pattern == "SEVERE_BRADYPNEA"
+    apnea_like = resp_pattern == "APNEA_OR_NO_BREATH"
+
+    # Caos subclínico: no FV franca todavía
+    pre_caos = -1.0 <= score_caos <= 2.0 and instability >= 3.0
+
+    if (brady and (agonal_like or severe_brady_resp or apnea_like) and pre_caos):
+        scenario["scenario_detected"] = True
+        scenario["scenario_type"] = "PRE_ARREST_BRADY_AGONAL"
+        scenario["recommend_cpr"] = True
+
+        msg = (
+            f"HR={hr_bpm:.0f} bpm, "
+            f"RR={resp_rpm:.1f} rpm ({resp_pattern}), "
+            f"instability={instability:.1f}, score_caos={score_caos:.1f}"
+        )
+        scenario["reason"] = msg
+
+    return scenario
+def apply_resp_agonal_override(base_decision: str,
+                               pre_arrest_scenario: dict) -> str:
+    """
+    Ajuste final de decisión:
+      - Si hay escenario PRE_ARREST_BRADY_AGONAL → NO_SHOCK_RCP
+      - En cualquier otro caso → se mantiene la decisión base.
+    """
+    if not pre_arrest_scenario.get("scenario_detected", False):
+        return base_decision
+
+    if pre_arrest_scenario.get("scenario_type") == "PRE_ARREST_BRADY_AGONAL":
+        # Aquí el mensaje clave NO es 'no shock', es 'RCP YA'.
+        return "NO_SHOCK_RCP_ADVISED"
+
+    return base_decision
+vel = bloque_frecuencia(ecg_window, fs_ecg)          # ya lo tienes
+caos = bloque_caos_v10_final(ecg_window, fs_ecg)     # ya lo tienes
+resp = bloque_respiracion_v10(ecg_window, fs_ecg,
+                              score_caos=caos["score_caos"],
+                              instability=caos.get("instability"),
+                              resp_window=resp_window,
+                              fs_resp=fs_resp)
+
+# 1) Decisión base (lo que ya hacías con scores)
+base_decision = decision_v10_base(vel, caos, resp, qrs, axis)
+
+# 2) Detectar escenario pre-paro
+pre_arrest = detect_pre_arrest_scenario(
+    hr_bpm=vel["bpm"],
+    hr_confidence=None,  # si no tienes, pon None
+    resp_rpm=resp["resp_rpm"],
+    resp_conf=resp["resp_confidence"],
+    resp_pattern=resp["resp_pattern"],
+    score_caos=caos["score_caos"],
+    instability=caos["instability"],
+)
+
+# 3) Ajustar decisión final
+final_decision = apply_resp_agonal_override(base_decision, pre_arrest)
+
+def apply_resp_agonal_override(base_decision: str,
+                               pre_arrest_scenario: dict) -> str:
+    """
+    Solo corrige cuando la base ya dice NO_SHOCK/observación.
+    Nunca quita un shock claro por solo respiración.
+    """
+    if not pre_arrest_scenario.get("scenario_detected", False):
+        return base_decision
+
+    # Si la base YA era shock → no tocamos
+    if base_decision.startswith("SHOCK"):
+        return base_decision
+
+    if pre_arrest_scenario.get("recommend_cpr", False):
+        return "NO_SHOCK_RCP_ADVISED"
+
+    return base_decision

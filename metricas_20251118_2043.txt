@@ -1,0 +1,1393 @@
+========= MIT-BIH =========
+=====================================
+ VALIDACIÓN EN mitbih  [PRO]
+=====================================
+
+>> 100
+  Neurokit      Se=99.87%  PP=100.00%  F1=99.934
+  Hamilton      Se=94.02%  PP=99.91%  F1=96.874
+  PanTompkins   Se=98.81%  PP=99.65%  F1=99.227
+  Christov      Se=99.82%  PP=99.91%  F1=99.868
+  Elgendi       Se=99.25%  PP=99.25%  F1=99.252
+  Engzee        Se=99.87%  PP=100.00%  F1=99.934
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 101
+  Neurokit      Se=99.41%  PP=99.68%  F1=99.546
+  Hamilton      Se=92.16%  PP=98.91%  F1=95.414
+  PanTompkins   Se=96.80%  PP=98.11%  F1=97.448
+  Christov      Se=70.81%  PP=16.45%  F1=26.698
+  Elgendi       Se=35.65%  PP=26.20%  F1=30.199
+  Engzee        Se=96.37%  PP=99.94%  F1=98.126
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 102
+  Neurokit      Se=99.18%  PP=99.41%  F1=99.292
+  Hamilton      Se=99.22%  PP=99.95%  F1=99.588
+  PanTompkins   Se=96.12%  PP=97.10%  F1=96.607
+  Christov      Se=99.13%  PP=99.36%  F1=99.246
+  Elgendi       Se=85.58%  PP=58.48%  F1=69.481
+  Engzee        Se= 4.70%  PP=100.00%  F1= 8.976
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 103
+  Neurokit      Se=99.67%  PP=100.00%  F1=99.832
+  Hamilton      Se=93.69%  PP=99.24%  F1=96.384
+  PanTompkins   Se=98.47%  PP=99.52%  F1=98.990
+  Christov      Se=99.57%  PP=99.95%  F1=99.760
+  Elgendi       Se=95.65%  PP=96.15%  F1=95.900
+  Engzee        Se=99.47%  PP=99.95%  F1=99.712
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 104
+  Neurokit      Se=94.81%  PP=99.28%  F1=96.990
+  Hamilton      Se=92.99%  PP=96.24%  F1=94.586
+  PanTompkins   Se=90.74%  PP=93.03%  F1=91.873
+  Christov      Se=73.43%  PP=19.96%  F1=31.394
+  Elgendi       Se=83.64%  PP=81.42%  F1=82.519
+  Engzee        Se=27.87%  PP=97.58%  F1=43.352
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 105
+  Neurokit      Se=94.83%  PP=99.26%  F1=96.997
+  Hamilton      Se=88.63%  PP=95.59%  F1=91.978
+  PanTompkins   Se=93.46%  PP=97.14%  F1=95.265
+  Christov      Se=94.54%  PP=97.55%  F1=96.018
+  Elgendi       Se=86.96%  PP=91.62%  F1=89.228
+  Engzee        Se=93.53%  PP=98.94%  F1=96.160
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 106
+  Neurokit      Se=96.62%  PP=99.46%  F1=98.017
+  Hamilton      Se=94.71%  PP=99.05%  F1=96.832
+  PanTompkins   Se=94.80%  PP=98.17%  F1=96.460
+  Christov      Se=81.17%  PP=30.39%  F1=44.228
+  Elgendi       Se=32.03%  PP=30.73%  F1=31.365
+  Engzee        Se=80.65%  PP=86.46%  F1=83.453
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 107
+  Neurokit      Se=99.77%  PP=99.95%  F1=99.860
+  Hamilton      Se=98.32%  PP=99.29%  F1=98.803
+  PanTompkins   Se=37.15%  PP=37.32%  F1=37.237
+  Christov      Se=96.21%  PP=48.20%  F1=64.223
+  Elgendi       Se=94.16%  PP=74.05%  F1=82.905
+  Engzee        Se=32.71%  PP=100.00%  F1=49.296
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 108
+  Neurokit      Se=92.05%  PP=97.96%  F1=94.912
+  Hamilton      Se=61.95%  PP=50.45%  F1=55.610
+  PanTompkins   Se=65.68%  PP=48.38%  F1=55.721
+  Christov      Se=79.28%  PP=18.40%  F1=29.867
+  Elgendi       Se=48.68%  PP=39.87%  F1=43.841
+  Engzee        Se=72.31%  PP=57.25%  F1=63.905
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 109
+  Neurokit      Se=99.64%  PP=99.92%  F1=99.783
+  Hamilton      Se=99.05%  PP=99.48%  F1=99.269
+  PanTompkins   Se=97.00%  PP=98.40%  F1=97.696
+  Christov      Se=99.68%  PP=100.00%  F1=99.842
+  Elgendi       Se=97.32%  PP=97.43%  F1=97.375
+  Engzee        Se=97.36%  PP=74.65%  F1=84.506
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 111
+  Neurokit      Se=99.53%  PP=99.95%  F1=99.742
+  Hamilton      Se=99.11%  PP=99.86%  F1=99.482
+  PanTompkins   Se=97.75%  PP=98.63%  F1=98.187
+  Christov      Se=99.48%  PP=99.95%  F1=99.718
+  Elgendi       Se=86.17%  PP=81.73%  F1=83.889
+  Engzee        Se=63.43%  PP=100.00%  F1=77.625
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 112
+  Neurokit      Se=99.49%  PP=99.96%  F1=99.725
+  Hamilton      Se=92.78%  PP=99.92%  F1=96.218
+  PanTompkins   Se=95.14%  PP=97.04%  F1=96.079
+  Christov      Se=99.57%  PP=100.00%  F1=99.784
+  Elgendi       Se= 1.02%  PP= 1.03%  F1= 1.024
+  Engzee        Se=99.25%  PP=99.84%  F1=99.548
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 113
+  Neurokit      Se=99.89%  PP=94.27%  F1=96.999
+  Hamilton      Se=97.33%  PP=98.92%  F1=98.120
+  PanTompkins   Se=99.44%  PP=99.55%  F1=99.499
+  Christov      Se=99.94%  PP=99.94%  F1=99.944
+  Elgendi       Se=52.78%  PP=29.08%  F1=37.500
+  Engzee        Se=99.83%  PP=100.00%  F1=99.916
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 114
+  Neurokit      Se=99.15%  PP=99.63%  F1=99.390
+  Hamilton      Se=98.36%  PP=99.25%  F1=98.804
+  PanTompkins   Se=98.20%  PP=98.46%  F1=98.331
+  Christov      Se=92.75%  PP=52.19%  F1=66.794
+  Elgendi       Se=68.20%  PP=63.00%  F1=65.498
+  Engzee        Se=95.66%  PP=99.89%  F1=97.730
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 115
+  Neurokit      Se=99.49%  PP=100.00%  F1=99.745
+  Hamilton      Se=90.83%  PP=99.61%  F1=95.015
+  PanTompkins   Se=93.22%  PP=96.31%  F1=94.742
+  Christov      Se=99.54%  PP=99.95%  F1=99.745
+  Elgendi       Se=62.95%  PP=62.09%  F1=62.516
+  Engzee        Se=99.49%  PP=100.00%  F1=99.745
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 116
+  Neurokit      Se=98.88%  PP=99.83%  F1=99.357
+  Hamilton      Se=94.38%  PP=99.78%  F1=97.007
+  PanTompkins   Se=96.45%  PP=98.82%  F1=97.617
+  Christov      Se=95.17%  PP=58.78%  F1=72.670
+  Elgendi       Se=72.61%  PP=75.13%  F1=73.850
+  Engzee        Se=96.20%  PP=100.00%  F1=98.063
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 117
+  Neurokit      Se=99.68%  PP=100.00%  F1=99.837
+  Hamilton      Se=92.79%  PP=99.44%  F1=96.000
+  PanTompkins   Se=98.70%  PP=99.48%  F1=99.087
+  Christov      Se=99.74%  PP=99.93%  F1=99.837
+  Elgendi       Se= 0.97%  PP= 0.80%  F1= 0.881
+  Engzee        Se=99.68%  PP=100.00%  F1=99.837
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 118
+  Neurokit      Se=98.91%  PP=99.96%  F1=99.432
+  Hamilton      Se=98.57%  PP=99.39%  F1=98.974
+  PanTompkins   Se=91.61%  PP=92.66%  F1=92.133
+  Christov      Se=73.66%  PP=20.28%  F1=31.801
+  Elgendi       Se= 4.69%  PP= 4.72%  F1= 4.709
+  Engzee        Se=95.78%  PP=85.03%  F1=90.088
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 119
+  Neurokit      Se=94.89%  PP=100.00%  F1=97.378
+  Hamilton      Se=90.88%  PP=99.58%  F1=95.031
+  PanTompkins   Se=93.74%  PP=98.99%  F1=96.296
+  Christov      Se=94.89%  PP=99.85%  F1=97.307
+  Elgendi       Se=31.42%  PP=27.54%  F1=29.355
+  Engzee        Se=94.84%  PP=99.95%  F1=97.329
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 121
+  Neurokit      Se=99.09%  PP=99.73%  F1=99.412
+  Hamilton      Se=94.14%  PP=98.88%  F1=96.450
+  PanTompkins   Se=96.80%  PP=98.06%  F1=97.425
+  Christov      Se=99.20%  PP=99.79%  F1=99.492
+  Elgendi       Se= 7.73%  PP= 7.45%  F1= 7.588
+  Engzee        Se=96.38%  PP=95.11%  F1=95.737
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 122
+  Neurokit      Se=99.84%  PP=100.00%  F1=99.919
+  Hamilton      Se=99.15%  PP=100.00%  F1=99.575
+  PanTompkins   Se=98.79%  PP=99.71%  F1=99.250
+  Christov      Se=99.84%  PP=99.92%  F1=99.879
+  Elgendi       Se= 0.56%  PP= 0.56%  F1= 0.563
+  Engzee        Se=99.80%  PP=100.00%  F1=99.899
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 123
+  Neurokit      Se=99.87%  PP=99.74%  F1=99.803
+  Hamilton      Se=91.71%  PP=99.15%  F1=95.280
+  PanTompkins   Se=96.38%  PP=97.67%  F1=97.018
+  Christov      Se=82.49%  PP=14.30%  F1=24.375
+  Elgendi       Se=14.75%  PP= 7.95%  F1=10.332
+  Engzee        Se=99.67%  PP=100.00%  F1=99.835
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 124
+  Neurokit      Se=98.90%  PP=99.57%  F1=99.232
+  Hamilton      Se=96.88%  PP=99.94%  F1=98.384
+  PanTompkins   Se=94.92%  PP=99.17%  F1=96.998
+  Christov      Se=98.96%  PP=99.94%  F1=99.446
+  Elgendi       Se=19.58%  PP=18.18%  F1=18.857
+  Engzee        Se=95.29%  PP=100.00%  F1=97.587
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 200
+  Neurokit      Se=92.41%  PP=98.96%  F1=95.573
+  Hamilton      Se=89.33%  PP=96.26%  F1=92.662
+  PanTompkins   Se=87.64%  PP=92.65%  F1=90.079
+  Christov      Se=92.98%  PP=100.00%  F1=96.362
+  Elgendi       Se=62.82%  PP=67.72%  F1=65.180
+  Engzee        Se=68.77%  PP=91.60%  F1=78.560
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 201
+  Neurokit      Se=96.22%  PP=100.00%  F1=98.075
+  Hamilton      Se=87.89%  PP=99.61%  F1=93.382
+  PanTompkins   Se=91.22%  PP=98.05%  F1=94.512
+  Christov      Se=94.11%  PP=99.64%  F1=96.797
+  Elgendi       Se=69.54%  PP=54.41%  F1=61.055
+  Engzee        Se=92.05%  PP=89.47%  F1=90.742
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 202
+  Neurokit      Se=99.44%  PP=99.91%  F1=99.673
+  Hamilton      Se=93.29%  PP=99.90%  F1=96.482
+  PanTompkins   Se=98.23%  PP=99.34%  F1=98.782
+  Christov      Se=99.21%  PP=99.72%  F1=99.463
+  Elgendi       Se=65.66%  PP=54.97%  F1=59.843
+  Engzee        Se=98.42%  PP=100.00%  F1=99.202
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 203
+  Neurokit      Se=90.44%  PP=99.36%  F1=94.694
+  Hamilton      Se=91.57%  PP=94.43%  F1=92.976
+  PanTompkins   Se=92.50%  PP=92.00%  F1=92.251
+  Christov      Se=81.85%  PP=35.48%  F1=49.499
+  Elgendi       Se=61.65%  PP=69.83%  F1=65.482
+  Engzee        Se=78.19%  PP=98.02%  F1=86.988
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 205
+  Neurokit      Se=98.43%  PP=100.00%  F1=99.208
+  Hamilton      Se=93.71%  PP=99.88%  F1=96.698
+  PanTompkins   Se=97.12%  PP=98.82%  F1=97.961
+  Christov      Se=99.06%  PP=99.92%  F1=99.493
+  Elgendi       Se=79.72%  PP=79.89%  F1=79.805
+  Engzee        Se=97.01%  PP=99.96%  F1=98.462
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 207
+  Neurokit      Se=71.99%  PP=98.45%  F1=83.168
+  Hamilton      Se=75.26%  PP=94.42%  F1=83.761
+  PanTompkins   Se=74.80%  PP=92.92%  F1=82.880
+  Christov      Se=82.39%  PP=22.80%  F1=35.718
+  Elgendi       Se=16.73%  PP=17.76%  F1=17.232
+  Engzee        Se=14.42%  PP=87.98%  F1=24.784
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 208
+  Neurokit      Se=96.78%  PP=99.80%  F1=98.263
+  Hamilton      Se=88.39%  PP=96.86%  F1=92.432
+  PanTompkins   Se=87.93%  PP=91.45%  F1=89.653
+  Christov      Se=82.96%  PP=31.74%  F1=45.913
+  Elgendi       Se=77.63%  PP=88.66%  F1=82.778
+  Engzee        Se=84.77%  PP=99.85%  F1=91.692
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 209
+  Neurokit      Se=98.39%  PP=99.93%  F1=99.158
+  Hamilton      Se=93.41%  PP=99.62%  F1=96.415
+  PanTompkins   Se=97.08%  PP=98.70%  F1=97.886
+  Christov      Se=98.46%  PP=100.00%  F1=99.224
+  Elgendi       Se=86.24%  PP=87.85%  F1=87.037
+  Engzee        Se=98.33%  PP=99.97%  F1=99.141
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 210
+  Neurokit      Se=97.80%  PP=99.92%  F1=98.852
+  Hamilton      Se=90.88%  PP=98.59%  F1=94.574
+  PanTompkins   Se=97.21%  PP=97.72%  F1=97.461
+  Christov      Se=80.30%  PP=25.45%  F1=38.648
+  Elgendi       Se=84.88%  PP=87.05%  F1=85.951
+  Engzee        Se=91.73%  PP=99.52%  F1=95.465
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 212
+  Neurokit      Se=99.42%  PP=100.00%  F1=99.710
+  Hamilton      Se=97.32%  PP=99.74%  F1=98.516
+  PanTompkins   Se=98.77%  PP=99.09%  F1=98.931
+  Christov      Se=99.42%  PP=99.96%  F1=99.692
+  Elgendi       Se=70.61%  PP=71.18%  F1=70.894
+  Engzee        Se=99.31%  PP=100.00%  F1=99.655
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 213
+  Neurokit      Se=98.57%  PP=100.00%  F1=99.281
+  Hamilton      Se=93.53%  PP=99.97%  F1=96.644
+  PanTompkins   Se=96.14%  PP=98.54%  F1=97.326
+  Christov      Se=98.36%  PP=99.33%  F1=98.841
+  Elgendi       Se=89.25%  PP=92.72%  F1=90.951
+  Engzee        Se=97.94%  PP=100.00%  F1=98.957
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 214
+  Neurokit      Se=98.26%  PP=99.82%  F1=99.035
+  Hamilton      Se=94.65%  PP=99.36%  F1=96.945
+  PanTompkins   Se=96.43%  PP=98.31%  F1=97.363
+  Christov      Se=78.15%  PP=20.77%  F1=32.812
+  Elgendi       Se=86.24%  PP=52.27%  F1=65.090
+  Engzee        Se=94.21%  PP=96.65%  F1=95.414
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 215
+  Neurokit      Se=98.65%  PP=100.00%  F1=99.319
+  Hamilton      Se=92.24%  PP=99.68%  F1=95.814
+  PanTompkins   Se=97.21%  PP=98.54%  F1=97.868
+  Christov      Se=98.85%  PP=99.94%  F1=99.394
+  Elgendi       Se=95.59%  PP=97.45%  F1=96.511
+  Engzee        Se=98.59%  PP=100.00%  F1=99.289
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 217
+  Neurokit      Se=96.75%  PP=99.95%  F1=98.329
+  Hamilton      Se=94.47%  PP=98.94%  F1=96.657
+  PanTompkins   Se=86.75%  PP=89.91%  F1=88.304
+  Christov      Se=96.54%  PP=99.95%  F1=98.215
+  Elgendi       Se=75.53%  PP=55.89%  F1=64.242
+  Engzee        Se=49.52%  PP=99.91%  F1=66.217
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 219
+  Neurokit      Se=93.17%  PP=100.00%  F1=96.462
+  Hamilton      Se=89.23%  PP=99.95%  F1=94.287
+  PanTompkins   Se=90.14%  PP=98.30%  F1=94.043
+  Christov      Se=92.91%  PP=99.95%  F1=96.301
+  Elgendi       Se=55.15%  PP=52.04%  F1=53.549
+  Engzee        Se=90.79%  PP=100.00%  F1=95.171
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 220
+  Neurokit      Se=98.94%  PP=100.00%  F1=99.466
+  Hamilton      Se=87.87%  PP=96.75%  F1=92.097
+  PanTompkins   Se=96.33%  PP=98.71%  F1=97.505
+  Christov      Se=98.94%  PP=100.00%  F1=99.466
+  Elgendi       Se=58.48%  PP=54.19%  F1=56.253
+  Engzee        Se=98.89%  PP=100.00%  F1=99.441
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 221
+  Neurokit      Se=98.54%  PP=99.88%  F1=99.203
+  Hamilton      Se=91.27%  PP=98.12%  F1=94.571
+  PanTompkins   Se=95.29%  PP=96.90%  F1=96.088
+  Christov      Se=98.13%  PP=99.96%  F1=99.037
+  Elgendi       Se=93.18%  PP=91.00%  F1=92.073
+  Engzee        Se=89.20%  PP=100.00%  F1=94.289
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 222
+  Neurokit      Se=94.15%  PP=100.00%  F1=96.989
+  Hamilton      Se=92.82%  PP=98.83%  F1=95.732
+  PanTompkins   Se=93.85%  PP=99.04%  F1=96.374
+  Christov      Se=79.38%  PP=23.79%  F1=36.607
+  Elgendi       Se=51.59%  PP=59.58%  F1=55.300
+  Engzee        Se=89.41%  PP=100.00%  F1=94.408
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 223
+  Neurokit      Se=98.56%  PP=100.00%  F1=99.276
+  Hamilton      Se=91.64%  PP=99.67%  F1=95.486
+  PanTompkins   Se=92.17%  PP=96.78%  F1=94.419
+  Christov      Se=98.22%  PP=99.85%  F1=99.027
+  Elgendi       Se=50.70%  PP=53.26%  F1=51.948
+  Engzee        Se=85.77%  PP=89.85%  F1=87.766
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 228
+  Neurokit      Se=94.77%  PP=99.61%  F1=97.128
+  Hamilton      Se=92.71%  PP=95.30%  F1=93.987
+  PanTompkins   Se=93.41%  PP=93.76%  F1=93.589
+  Christov      Se=88.04%  PP=50.33%  F1=64.050
+  Elgendi       Se=70.43%  PP=69.43%  F1=69.928
+  Engzee        Se=89.77%  PP=97.22%  F1=93.346
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 230
+  Neurokit      Se=91.44%  PP=99.96%  F1=95.510
+  Hamilton      Se=85.69%  PP=99.91%  F1=92.251
+  PanTompkins   Se=85.81%  PP=96.58%  F1=90.874
+  Christov      Se=83.82%  PP=28.84%  F1=42.915
+  Elgendi       Se=71.98%  PP=78.47%  F1=75.085
+  Engzee        Se=91.40%  PP=99.96%  F1=95.488
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 231
+  Neurokit      Se=84.54%  PP=99.53%  F1=91.422
+  Hamilton      Se=77.08%  PP=99.68%  F1=86.932
+  PanTompkins   Se=72.75%  PP=97.47%  F1=83.314
+  Christov      Se=78.12%  PP=99.94%  F1=87.692
+  Elgendi       Se=62.11%  PP=57.16%  F1=59.533
+  Engzee        Se=77.97%  PP=100.00%  F1=87.622
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 232
+  Neurokit      Se=98.07%  PP=97.96%  F1=98.019
+  Hamilton      Se=95.15%  PP=99.20%  F1=97.133
+  PanTompkins   Se=94.33%  PP=95.43%  F1=94.877
+  Christov      Se=98.02%  PP=99.66%  F1=98.834
+  Elgendi       Se=80.78%  PP=62.29%  F1=70.343
+  Engzee        Se=92.84%  PP=69.50%  F1=79.491
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 233
+  Neurokit      Se=97.43%  PP=100.00%  F1=98.698
+  Hamilton      Se=94.19%  PP=99.73%  F1=96.884
+  PanTompkins   Se=94.13%  PP=97.60%  F1=95.833
+  Christov      Se=79.95%  PP=28.48%  F1=41.997
+  Elgendi       Se=65.16%  PP=65.81%  F1=65.487
+  Engzee        Se=84.71%  PP=100.00%  F1=91.721
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> 234
+  Neurokit      Se=99.60%  PP=100.00%  F1=99.801
+  Hamilton      Se=95.98%  PP=99.77%  F1=97.843
+  PanTompkins   Se=98.91%  PP=99.60%  F1=99.256
+  Christov      Se=99.46%  PP=99.96%  F1=99.710
+  Elgendi       Se=97.47%  PP=98.68%  F1=98.071
+  Engzee        Se=99.42%  PP=100.00%  F1=99.710
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+===== GLOBAL =====
+Sensitivity:  74.64%
+Precision:    79.12%
+F1 Score:     76.816%
+========= QTDB =========
+========= EDB =========
+Usando 90 registros en edb
+=====================================
+ VALIDACIÓN EN edb  [PRO]
+=====================================
+
+>> e0103
+  Neurokit      Se=99.32%  PP=99.82%  F1=99.570
+  Hamilton      Se=92.73%  PP=99.66%  F1=96.074
+  PanTompkins   Se=86.07%  PP=89.24%  F1=87.628
+  Christov      Se=83.82%  PP=22.39%  F1=35.342
+  Elgendi       Se=97.42%  PP=96.62%  F1=97.020
+  Engzee        Se=98.32%  PP=100.00%  F1=99.155
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0104
+  Neurokit      Se=97.92%  PP=99.38%  F1=98.642
+  Hamilton      Se=88.70%  PP=98.27%  F1=93.242
+  PanTompkins   Se=82.25%  PP=86.31%  F1=84.228
+  Christov      Se=83.38%  PP=20.81%  F1=33.305
+  Elgendi       Se=29.81%  PP=26.84%  F1=28.243
+  Engzee        Se=94.31%  PP=99.96%  F1=97.054
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0105
+  Neurokit      Se=98.63%  PP=99.58%  F1=99.101
+  Hamilton      Se=88.08%  PP=97.96%  F1=92.758
+  PanTompkins   Se=48.22%  PP=53.58%  F1=50.762
+  Christov      Se=98.84%  PP=99.28%  F1=99.058
+  Elgendi       Se=80.50%  PP=80.03%  F1=80.265
+  Engzee        Se=94.51%  PP=99.64%  F1=97.007
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0106
+  Neurokit      Se=98.82%  PP=99.93%  F1=99.373
+  Hamilton      Se= 8.31%  PP= 8.62%  F1= 8.464
+  PanTompkins   Se=55.27%  PP=58.55%  F1=56.864
+  Christov      Se=93.67%  PP=32.42%  F1=48.170
+  Elgendi       Se= 0.75%  PP= 0.54%  F1= 0.628
+  Engzee        Se=95.88%  PP=99.77%  F1=97.788
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0107
+  Neurokit      Se=96.82%  PP=99.36%  F1=98.076
+  Hamilton      Se=92.71%  PP=98.52%  F1=95.524
+  PanTompkins   Se=85.70%  PP=89.56%  F1=87.592
+  Christov      Se=95.54%  PP=68.65%  F1=79.891
+  Elgendi       Se=24.46%  PP=24.25%  F1=24.354
+  Engzee        Se= 0.12%  PP=60.00%  F1= 0.248
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0108
+  Neurokit      Se=98.32%  PP=100.00%  F1=99.151
+  Hamilton      Se=88.38%  PP=97.34%  F1=92.642
+  PanTompkins   Se=69.40%  PP=75.00%  F1=72.095
+  Christov      Se=98.32%  PP=93.75%  F1=95.977
+  Elgendi       Se=35.04%  PP=28.62%  F1=31.506
+  Engzee        Se=98.27%  PP=99.98%  F1=99.121
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0110
+  Neurokit      Se=97.90%  PP=99.36%  F1=98.623
+  Hamilton      Se=93.28%  PP=96.23%  F1=94.732
+  PanTompkins   Se=93.67%  PP=93.22%  F1=93.448
+  Christov      Se=96.70%  PP=97.37%  F1=97.037
+  Elgendi       Se=38.22%  PP=35.95%  F1=37.054
+  Engzee        Se=92.71%  PP=91.72%  F1=92.213
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0111
+  Neurokit      Se=98.08%  PP=99.33%  F1=98.698
+  Hamilton      Se=94.41%  PP=95.96%  F1=95.179
+  PanTompkins   Se=58.09%  PP=63.68%  F1=60.754
+  Christov      Se=97.64%  PP=76.29%  F1=85.650
+  Elgendi       Se= 5.62%  PP= 5.68%  F1= 5.649
+  Engzee        Se=79.63%  PP=78.61%  F1=79.120
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0112
+  Neurokit      Se=95.38%  PP=93.98%  F1=94.675
+  Hamilton      Se=89.94%  PP=91.70%  F1=90.812
+  PanTompkins   Se=58.97%  PP=72.54%  F1=65.053
+  Christov      Se=96.23%  PP=78.66%  F1=86.561
+  Elgendi       Se=37.42%  PP=20.15%  F1=26.192
+  Engzee        Se=76.02%  PP=80.67%  F1=78.277
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0113
+  Neurokit      Se=97.12%  PP=99.74%  F1=98.415
+  Hamilton      Se=88.26%  PP=97.21%  F1=92.520
+  PanTompkins   Se=88.05%  PP=91.24%  F1=89.620
+  Christov      Se=97.51%  PP=99.97%  F1=98.725
+  Elgendi       Se=37.12%  PP=38.64%  F1=37.863
+  Engzee        Se= 3.18%  PP=96.37%  F1= 6.163
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0114
+  Neurokit      Se=97.78%  PP=94.98%  F1=96.355
+  Hamilton      Se=95.48%  PP=98.81%  F1=97.118
+  PanTompkins   Se=83.44%  PP=86.51%  F1=84.947
+  Christov      Se=97.85%  PP=100.00%  F1=98.911
+  Elgendi       Se= 6.69%  PP= 6.21%  F1= 6.443
+  Engzee        Se= 0.00%  PP= 0.00%  F1= 0.000
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0115
+  Neurokit      Se=99.54%  PP=100.00%  F1=99.771
+  Hamilton      Se=59.97%  PP=66.25%  F1=62.957
+  PanTompkins   Se=65.43%  PP=68.41%  F1=66.886
+  Christov      Se=99.54%  PP=100.00%  F1=99.771
+  Elgendi       Se=28.83%  PP=25.97%  F1=27.322
+  Engzee        Se=99.53%  PP=99.99%  F1=99.762
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0116
+  Neurokit      Se=97.35%  PP=96.55%  F1=96.951
+  Hamilton      Se=60.78%  PP=61.41%  F1=61.094
+  PanTompkins   Se=56.98%  PP=59.58%  F1=58.253
+  Christov      Se=88.64%  PP=19.90%  F1=32.503
+  Elgendi       Se=74.77%  PP=32.35%  F1=45.157
+  Engzee        Se=66.49%  PP=22.62%  F1=33.754
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0118
+  Neurokit      Se=97.33%  PP=99.34%  F1=98.326
+  Hamilton      Se=44.46%  PP=54.83%  F1=49.100
+  PanTompkins   Se=34.64%  PP=38.87%  F1=36.631
+  Christov      Se=97.18%  PP=83.85%  F1=90.023
+  Elgendi       Se=81.95%  PP=58.83%  F1=68.495
+  Engzee        Se=97.24%  PP=99.93%  F1=98.564
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0119
+  Neurokit      Se=95.41%  PP=98.71%  F1=97.029
+  Hamilton      Se=45.86%  PP=56.06%  F1=50.449
+  PanTompkins   Se=45.29%  PP=50.14%  F1=47.591
+  Christov      Se=83.87%  PP=23.54%  F1=36.762
+  Elgendi       Se=75.94%  PP=60.15%  F1=67.130
+  Engzee        Se=95.27%  PP=99.91%  F1=97.535
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0121
+  Neurokit      Se=98.61%  PP=99.92%  F1=99.261
+  Hamilton      Se=44.06%  PP=49.65%  F1=46.691
+  PanTompkins   Se=53.51%  PP=56.68%  F1=55.048
+  Christov      Se=98.63%  PP=99.96%  F1=99.289
+  Elgendi       Se=61.46%  PP=54.92%  F1=58.003
+  Engzee        Se=98.56%  PP=99.99%  F1=99.270
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0122
+  Neurokit      Se=99.53%  PP=99.98%  F1=99.754
+  Hamilton      Se=27.70%  PP=33.58%  F1=30.359
+  PanTompkins   Se=39.47%  PP=41.57%  F1=40.491
+  Christov      Se=99.54%  PP=99.99%  F1=99.763
+  Elgendi       Se=91.29%  PP=89.94%  F1=90.613
+  Engzee        Se=99.51%  PP=100.00%  F1=99.754
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0123
+  Neurokit      Se=99.67%  PP=99.99%  F1=99.831
+  Hamilton      Se=55.55%  PP=63.96%  F1=59.460
+  PanTompkins   Se=37.03%  PP=40.08%  F1=38.493
+  Christov      Se=99.68%  PP=100.00%  F1=99.842
+  Elgendi       Se=50.88%  PP=38.00%  F1=43.504
+  Engzee        Se=98.67%  PP=99.99%  F1=99.327
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0124
+  Neurokit      Se=99.11%  PP=99.99%  F1=99.546
+  Hamilton      Se=52.86%  PP=60.39%  F1=56.374
+  PanTompkins   Se=39.42%  PP=42.32%  F1=40.820
+  Christov      Se=99.11%  PP=100.00%  F1=99.552
+  Elgendi       Se=75.20%  PP=64.82%  F1=69.628
+  Engzee        Se=97.50%  PP=99.99%  F1=98.731
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0125
+  Neurokit      Se=99.22%  PP=99.99%  F1=99.604
+  Hamilton      Se=55.00%  PP=64.18%  F1=59.240
+  PanTompkins   Se=31.33%  PP=35.18%  F1=33.140
+  Christov      Se=77.04%  PP=24.05%  F1=36.651
+  Elgendi       Se=25.59%  PP=20.43%  F1=22.720
+  Engzee        Se=98.33%  PP=100.00%  F1=99.156
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0126
+  Neurokit      Se=99.16%  PP=99.96%  F1=99.562
+  Hamilton      Se=47.79%  PP=52.73%  F1=50.138
+  PanTompkins   Se=19.64%  PP=22.74%  F1=21.080
+  Christov      Se=94.01%  PP=48.01%  F1=63.563
+  Elgendi       Se=27.41%  PP=23.89%  F1=25.529
+  Engzee        Se=80.57%  PP=100.00%  F1=89.241
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0127
+  Neurokit      Se=98.99%  PP=100.00%  F1=99.491
+  Hamilton      Se=20.84%  PP=22.16%  F1=21.479
+  PanTompkins   Se=19.67%  PP=23.43%  F1=21.384
+  Christov      Se=98.99%  PP=99.99%  F1=99.486
+  Elgendi       Se= 7.78%  PP= 6.94%  F1= 7.336
+  Engzee        Se=98.97%  PP=100.00%  F1=99.481
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0129
+  Neurokit      Se=83.97%  PP=85.45%  F1=84.705
+  Hamilton      Se=25.12%  PP=23.43%  F1=24.246
+  PanTompkins   Se=24.70%  PP=24.09%  F1=24.394
+  Christov      Se=70.29%  PP=39.07%  F1=50.221
+  Elgendi       Se=36.21%  PP=25.12%  F1=29.662
+  Engzee        Se=47.87%  PP=40.27%  F1=43.743
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0133
+  Neurokit      Se=91.40%  PP=93.43%  F1=92.404
+  Hamilton      Se=27.90%  PP=29.09%  F1=28.482
+  PanTompkins   Se=22.61%  PP=25.06%  F1=23.770
+  Christov      Se=93.03%  PP=55.81%  F1=69.769
+  Elgendi       Se=15.64%  PP=13.22%  F1=14.327
+  Engzee        Se=76.64%  PP=38.46%  F1=51.222
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0136
+  Neurokit      Se=97.49%  PP=98.56%  F1=98.022
+  Hamilton      Se=16.87%  PP=21.32%  F1=18.838
+  PanTompkins   Se=16.99%  PP=21.43%  F1=18.952
+  Christov      Se=86.54%  PP=85.49%  F1=86.013
+  Elgendi       Se=52.09%  PP=39.78%  F1=45.113
+  Engzee        Se=91.15%  PP=96.34%  F1=93.675
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0139
+  Neurokit      Se=95.14%  PP=98.84%  F1=96.954
+  Hamilton      Se=29.62%  PP=30.20%  F1=29.907
+  PanTompkins   Se=32.87%  PP=33.29%  F1=33.078
+  Christov      Se=80.11%  PP=81.07%  F1=80.589
+  Elgendi       Se=23.74%  PP=26.64%  F1=25.108
+  Engzee        Se=82.70%  PP=93.46%  F1=87.751
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0147
+  Neurokit      Se=97.89%  PP=99.84%  F1=98.856
+  Hamilton      Se=93.20%  PP=88.57%  F1=90.828
+  PanTompkins   Se=92.15%  PP=84.82%  F1=88.330
+  Christov      Se=98.77%  PP=99.98%  F1=99.375
+  Elgendi       Se=19.49%  PP=16.50%  F1=17.874
+  Engzee        Se=98.65%  PP=99.95%  F1=99.297
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0148
+  Neurokit      Se=89.63%  PP=99.22%  F1=94.181
+  Hamilton      Se=89.60%  PP=83.53%  F1=86.457
+  PanTompkins   Se=89.76%  PP=74.43%  F1=81.381
+  Christov      Se=95.05%  PP=62.59%  F1=75.477
+  Elgendi       Se=10.32%  PP= 7.16%  F1= 8.455
+  Engzee        Se=87.30%  PP=93.81%  F1=90.442
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0151
+  Neurokit      Se=98.17%  PP=99.91%  F1=99.029
+  Hamilton      Se=94.63%  PP=99.33%  F1=96.922
+  PanTompkins   Se=74.80%  PP=78.55%  F1=76.631
+  Christov      Se=98.17%  PP=99.99%  F1=99.068
+  Elgendi       Se=84.94%  PP=64.14%  F1=73.084
+  Engzee        Se=98.02%  PP=99.95%  F1=98.975
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0154
+  Neurokit      Se=96.93%  PP=99.03%  F1=97.967
+  Hamilton      Se=68.11%  PP=68.42%  F1=68.269
+  PanTompkins   Se=57.29%  PP=56.99%  F1=57.141
+  Christov      Se=91.94%  PP=22.34%  F1=35.948
+  Elgendi       Se=34.11%  PP=32.48%  F1=33.276
+  Engzee        Se=93.89%  PP=66.20%  F1=77.651
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0155
+  Neurokit      Se=90.67%  PP=95.62%  F1=93.079
+  Hamilton      Se=68.37%  PP=63.54%  F1=65.865
+  PanTompkins   Se=67.88%  PP=62.98%  F1=65.337
+  Christov      Se=92.38%  PP=80.24%  F1=85.879
+  Elgendi       Se=10.06%  PP=11.09%  F1=10.550
+  Engzee        Se=75.52%  PP=58.71%  F1=66.063
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0159
+  Neurokit      Se=89.17%  PP=93.52%  F1=91.297
+  Hamilton      Se=74.89%  PP=74.67%  F1=74.782
+  PanTompkins   Se=72.40%  PP=69.92%  F1=71.141
+  Christov      Se=92.58%  PP=88.88%  F1=90.691
+  Elgendi       Se=75.11%  PP=77.25%  F1=76.169
+  Engzee        Se=72.67%  PP=67.02%  F1=69.728
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0161
+  Neurokit      Se=99.02%  PP=99.99%  F1=99.500
+  Hamilton      Se=51.83%  PP=61.46%  F1=56.237
+  PanTompkins   Se=63.76%  PP=66.42%  F1=65.062
+  Christov      Se=99.01%  PP=99.99%  F1=99.494
+  Elgendi       Se=79.56%  PP=79.49%  F1=79.524
+  Engzee        Se=99.01%  PP=99.99%  F1=99.494
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0162
+  Neurokit      Se=98.41%  PP=99.75%  F1=99.073
+  Hamilton      Se=13.89%  PP=14.63%  F1=14.254
+  PanTompkins   Se=14.48%  PP=15.28%  F1=14.871
+  Christov      Se=98.63%  PP=99.81%  F1=99.218
+  Elgendi       Se=70.49%  PP=72.16%  F1=71.317
+  Engzee        Se=77.83%  PP=99.30%  F1=87.261
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0163
+  Neurokit      Se=98.05%  PP=99.66%  F1=98.845
+  Hamilton      Se=15.69%  PP=16.68%  F1=16.168
+  PanTompkins   Se=18.56%  PP=19.37%  F1=18.958
+  Christov      Se=98.43%  PP=99.74%  F1=99.081
+  Elgendi       Se=91.29%  PP=90.05%  F1=90.667
+  Engzee        Se=95.17%  PP=99.42%  F1=97.249
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0166
+  Neurokit      Se=99.06%  PP=98.87%  F1=98.963
+  Hamilton      Se=89.99%  PP=91.31%  F1=90.647
+  PanTompkins   Se=57.06%  PP=60.56%  F1=58.761
+  Christov      Se=99.10%  PP=99.97%  F1=99.533
+  Elgendi       Se=21.95%  PP=12.49%  F1=15.924
+  Engzee        Se=99.07%  PP=99.94%  F1=99.502
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0170
+  Neurokit      Se=96.23%  PP=99.88%  F1=98.021
+  Hamilton      Se=17.21%  PP=19.44%  F1=18.254
+  PanTompkins   Se=34.50%  PP=37.06%  F1=35.732
+  Christov      Se=87.67%  PP=35.19%  F1=50.227
+  Elgendi       Se=74.03%  PP=76.78%  F1=75.378
+  Engzee        Se=96.23%  PP=99.98%  F1=98.070
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0202
+  Neurokit      Se=98.08%  PP=99.85%  F1=98.955
+  Hamilton      Se=88.32%  PP=94.10%  F1=91.119
+  PanTompkins   Se=43.40%  PP=46.40%  F1=44.852
+  Christov      Se=98.17%  PP=99.87%  F1=99.010
+  Elgendi       Se=29.93%  PP=25.87%  F1=27.753
+  Engzee        Se=97.57%  PP=99.90%  F1=98.720
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0203
+  Neurokit      Se=99.34%  PP=99.94%  F1=99.642
+  Hamilton      Se=94.51%  PP=99.38%  F1=96.883
+  PanTompkins   Se=56.28%  PP=58.15%  F1=57.198
+  Christov      Se=99.34%  PP=99.97%  F1=99.652
+  Elgendi       Se=76.19%  PP=72.77%  F1=74.439
+  Engzee        Se=98.99%  PP=99.98%  F1=99.484
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0204
+  Neurokit      Se=98.47%  PP=99.82%  F1=99.140
+  Hamilton      Se=60.43%  PP=63.02%  F1=61.700
+  PanTompkins   Se=68.97%  PP=70.54%  F1=69.746
+  Christov      Se=94.52%  PP=51.89%  F1=67.001
+  Elgendi       Se=84.21%  PP=85.91%  F1=85.050
+  Engzee        Se=97.95%  PP=99.59%  F1=98.761
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0205
+  Neurokit      Se=88.15%  PP=91.80%  F1=89.936
+  Hamilton      Se=55.56%  PP=57.26%  F1=56.399
+  PanTompkins   Se=58.15%  PP=58.95%  F1=58.549
+  Christov      Se=97.61%  PP=99.59%  F1=98.591
+  Elgendi       Se=84.25%  PP=84.98%  F1=84.611
+  Engzee        Se= 3.06%  PP=84.47%  F1= 5.911
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0206
+  Neurokit      Se=98.50%  PP=99.50%  F1=98.996
+  Hamilton      Se=59.12%  PP=60.96%  F1=60.023
+  PanTompkins   Se=74.41%  PP=75.40%  F1=74.902
+  Christov      Se=98.10%  PP=99.53%  F1=98.811
+  Elgendi       Se=96.55%  PP=95.14%  F1=95.841
+  Engzee        Se=97.77%  PP=99.95%  F1=98.848
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0207
+  Neurokit      Se=98.99%  PP=96.86%  F1=97.913
+  Hamilton      Se=30.17%  PP=32.20%  F1=31.155
+  PanTompkins   Se=28.74%  PP=31.20%  F1=29.917
+  Christov      Se=96.47%  PP=67.69%  F1=79.554
+  Elgendi       Se=48.44%  PP=43.72%  F1=45.958
+  Engzee        Se=98.83%  PP=99.92%  F1=99.369
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0208
+  Neurokit      Se=98.19%  PP=99.88%  F1=99.029
+  Hamilton      Se= 9.94%  PP=10.44%  F1=10.183
+  PanTompkins   Se=23.03%  PP=25.51%  F1=24.206
+  Christov      Se=98.41%  PP=99.93%  F1=99.167
+  Elgendi       Se=95.54%  PP=96.91%  F1=96.220
+  Engzee        Se=97.92%  PP=99.62%  F1=98.761
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0210
+  Neurokit      Se=99.00%  PP=99.42%  F1=99.209
+  Hamilton      Se=66.04%  PP=74.09%  F1=69.834
+  PanTompkins   Se=51.50%  PP=54.38%  F1=52.899
+  Christov      Se=99.09%  PP=99.78%  F1=99.436
+  Elgendi       Se=72.56%  PP=66.71%  F1=69.510
+  Engzee        Se=79.02%  PP=58.70%  F1=67.364
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0211
+  Neurokit      Se=98.69%  PP=99.92%  F1=99.303
+  Hamilton      Se=65.99%  PP=70.80%  F1=68.311
+  PanTompkins   Se=62.72%  PP=64.30%  F1=63.497
+  Christov      Se=98.74%  PP=99.95%  F1=99.343
+  Elgendi       Se=64.61%  PP=77.24%  F1=70.359
+  Engzee        Se=98.56%  PP=99.92%  F1=99.236
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0212
+  Neurokit      Se=98.59%  PP=99.80%  F1=99.187
+  Hamilton      Se=16.25%  PP=17.71%  F1=16.946
+  PanTompkins   Se=20.31%  PP=20.94%  F1=20.618
+  Christov      Se=98.59%  PP=99.87%  F1=99.224
+  Elgendi       Se=91.35%  PP=95.42%  F1=93.341
+  Engzee        Se=91.73%  PP=99.87%  F1=95.628
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0213
+  Neurokit      Se=98.08%  PP=99.81%  F1=98.939
+  Hamilton      Se=57.36%  PP=60.19%  F1=58.741
+  PanTompkins   Se=76.82%  PP=78.41%  F1=77.604
+  Christov      Se=98.00%  PP=99.85%  F1=98.916
+  Elgendi       Se=95.17%  PP=97.28%  F1=96.214
+  Engzee        Se=96.58%  PP=99.97%  F1=98.249
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0302
+  Neurokit      Se=95.48%  PP=97.51%  F1=96.483
+  Hamilton      Se=92.26%  PP=89.34%  F1=90.780
+  PanTompkins   Se=72.13%  PP=68.08%  F1=70.049
+  Christov      Se=98.87%  PP=98.87%  F1=98.869
+  Elgendi       Se=80.07%  PP=80.81%  F1=80.439
+  Engzee        Se=63.58%  PP=61.54%  F1=62.542
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0303
+  Neurokit      Se=98.45%  PP=99.09%  F1=98.768
+  Hamilton      Se=89.78%  PP=95.17%  F1=92.397
+  PanTompkins   Se=73.03%  PP=73.86%  F1=73.443
+  Christov      Se=78.83%  PP=21.81%  F1=34.168
+  Elgendi       Se=37.86%  PP=26.87%  F1=31.434
+  Engzee        Se=94.51%  PP=70.31%  F1=80.633
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0304
+  Neurokit      Se=98.72%  PP=93.56%  F1=96.072
+  Hamilton      Se=24.02%  PP=24.10%  F1=24.058
+  PanTompkins   Se=44.75%  PP=38.58%  F1=41.438
+  Christov      Se=98.96%  PP=56.93%  F1=72.281
+  Elgendi       Se=96.36%  PP=96.72%  F1=96.541
+  Engzee        Se=87.10%  PP=57.39%  F1=69.193
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0305
+  Neurokit      Se=95.32%  PP=98.46%  F1=96.863
+  Hamilton      Se=73.47%  PP=73.21%  F1=73.344
+  PanTompkins   Se=66.83%  PP=64.51%  F1=65.649
+  Christov      Se=92.54%  PP=55.38%  F1=69.293
+  Elgendi       Se=39.93%  PP=29.98%  F1=34.246
+  Engzee        Se=84.92%  PP=48.44%  F1=61.688
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0306
+  Neurokit      Se=96.61%  PP=94.32%  F1=95.449
+  Hamilton      Se=12.25%  PP=12.84%  F1=12.541
+  PanTompkins   Se=19.79%  PP=20.23%  F1=20.005
+  Christov      Se=98.69%  PP=99.75%  F1=99.214
+  Elgendi       Se=86.47%  PP=69.37%  F1=76.981
+  Engzee        Se=96.76%  PP=92.76%  F1=94.719
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0403
+  Neurokit      Se=98.79%  PP=99.43%  F1=99.109
+  Hamilton      Se= 8.25%  PP= 9.00%  F1= 8.609
+  PanTompkins   Se=14.73%  PP=18.21%  F1=16.285
+  Christov      Se=99.43%  PP=99.94%  F1=99.683
+  Elgendi       Se=55.78%  PP=55.20%  F1=55.488
+  Engzee        Se= 0.03%  PP=75.00%  F1= 0.064
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0404
+  Neurokit      Se=98.92%  PP=99.38%  F1=99.149
+  Hamilton      Se=12.96%  PP=14.82%  F1=13.830
+  PanTompkins   Se=11.35%  PP=13.61%  F1=12.379
+  Christov      Se=98.96%  PP=99.97%  F1=99.462
+  Elgendi       Se=50.81%  PP=31.01%  F1=38.515
+  Engzee        Se=98.90%  PP=99.99%  F1=99.441
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0405
+  Neurokit      Se=98.71%  PP=99.97%  F1=99.336
+  Hamilton      Se=42.49%  PP=43.81%  F1=43.142
+  PanTompkins   Se=47.60%  PP=49.08%  F1=48.327
+  Christov      Se=98.88%  PP=99.97%  F1=99.422
+  Elgendi       Se=85.12%  PP=88.57%  F1=86.808
+  Engzee        Se=98.80%  PP=99.98%  F1=99.386
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0406
+  Neurokit      Se=93.25%  PP=99.56%  F1=96.303
+  Hamilton      Se= 8.36%  PP=37.34%  F1=13.663
+  PanTompkins   Se=10.30%  PP=40.66%  F1=16.439
+  Christov      Se=84.24%  PP=26.68%  F1=40.521
+  Elgendi       Se=77.80%  PP=72.25%  F1=74.920
+  Engzee        Se=90.37%  PP=82.50%  F1=86.256
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0408
+  Neurokit      Se=99.43%  PP=99.98%  F1=99.702
+  Hamilton      Se=19.73%  PP=21.43%  F1=20.547
+  PanTompkins   Se=24.88%  PP=29.23%  F1=26.880
+  Christov      Se=99.42%  PP=99.97%  F1=99.691
+  Elgendi       Se=34.17%  PP=27.20%  F1=30.291
+  Engzee        Se=99.37%  PP=100.00%  F1=99.685
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0409
+  Neurokit      Se=99.83%  PP=99.99%  F1=99.911
+  Hamilton      Se=23.81%  PP=27.43%  F1=25.495
+  PanTompkins   Se=36.37%  PP=37.78%  F1=37.059
+  Christov      Se=99.84%  PP=99.77%  F1=99.802
+  Elgendi       Se= 7.97%  PP= 8.00%  F1= 7.985
+  Engzee        Se=99.78%  PP=99.99%  F1=99.884
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0410
+  Neurokit      Se=98.93%  PP=99.71%  F1=99.319
+  Hamilton      Se= 8.81%  PP= 9.66%  F1= 9.217
+  PanTompkins   Se=10.74%  PP=12.21%  F1=11.431
+  Christov      Se=98.97%  PP=99.89%  F1=99.431
+  Elgendi       Se=64.21%  PP=65.42%  F1=64.811
+  Engzee        Se=98.87%  PP=99.87%  F1=99.365
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0411
+  Neurokit      Se=98.70%  PP=99.85%  F1=99.273
+  Hamilton      Se=29.43%  PP=31.46%  F1=30.410
+  PanTompkins   Se=35.26%  PP=37.10%  F1=36.159
+  Christov      Se=98.96%  PP=99.87%  F1=99.414
+  Elgendi       Se=88.84%  PP=88.99%  F1=88.916
+  Engzee        Se=96.78%  PP=99.83%  F1=98.278
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0413
+  Neurokit      Se=98.33%  PP=99.07%  F1=98.699
+  Hamilton      Se=70.86%  PP=71.94%  F1=71.393
+  PanTompkins   Se=24.61%  PP=26.48%  F1=25.514
+  Christov      Se=97.20%  PP=98.01%  F1=97.604
+  Elgendi       Se=43.40%  PP=34.21%  F1=38.259
+  Engzee        Se=95.02%  PP=96.54%  F1=95.773
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0415
+  Neurokit      Se=92.44%  PP=96.34%  F1=94.352
+  Hamilton      Se=74.85%  PP=86.61%  F1=80.298
+  PanTompkins   Se=41.66%  PP=49.13%  F1=45.092
+  Christov      Se=77.87%  PP=49.75%  F1=60.707
+  Elgendi       Se= 3.00%  PP= 3.12%  F1= 3.060
+  Engzee        Se=46.13%  PP=45.09%  F1=45.603
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0417
+  Neurokit      Se=99.88%  PP=100.00%  F1=99.941
+  Hamilton      Se=25.14%  PP=25.23%  F1=25.187
+  PanTompkins   Se=19.58%  PP=21.02%  F1=20.275
+  Christov      Se=99.82%  PP=99.87%  F1=99.843
+  Elgendi       Se=19.70%  PP=19.08%  F1=19.387
+  Engzee        Se=99.63%  PP=100.00%  F1=99.816
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0418
+  Neurokit      Se=99.63%  PP=100.00%  F1=99.817
+  Hamilton      Se=63.27%  PP=70.39%  F1=66.640
+  PanTompkins   Se=80.16%  PP=81.82%  F1=80.979
+  Christov      Se=99.63%  PP=99.99%  F1=99.812
+  Elgendi       Se=99.59%  PP=99.93%  F1=99.761
+  Engzee        Se=99.63%  PP=100.00%  F1=99.817
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0501
+  Neurokit      Se=97.93%  PP=99.51%  F1=98.716
+  Hamilton      Se=93.12%  PP=96.62%  F1=94.835
+  PanTompkins   Se=13.87%  PP=15.36%  F1=14.578
+  Christov      Se=98.25%  PP=99.95%  F1=99.092
+  Elgendi       Se= 1.32%  PP= 1.22%  F1= 1.268
+  Engzee        Se= 0.37%  PP=43.94%  F1= 0.729
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0509
+  Neurokit      Se=99.37%  PP=99.93%  F1=99.649
+  Hamilton      Se=43.49%  PP=46.02%  F1=44.720
+  PanTompkins   Se=12.61%  PP=14.43%  F1=13.458
+  Christov      Se=99.15%  PP=99.96%  F1=99.556
+  Elgendi       Se=20.41%  PP=19.72%  F1=20.059
+  Engzee        Se=98.27%  PP=99.97%  F1=99.114
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0515
+  Neurokit      Se=97.63%  PP=99.98%  F1=98.789
+  Hamilton      Se=26.09%  PP=28.50%  F1=27.242
+  PanTompkins   Se=31.12%  PP=32.88%  F1=31.977
+  Christov      Se=97.62%  PP=99.81%  F1=98.703
+  Elgendi       Se=80.46%  PP=86.35%  F1=83.298
+  Engzee        Se=96.64%  PP=99.96%  F1=98.273
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0601
+  Neurokit      Se=97.82%  PP=99.98%  F1=98.889
+  Hamilton      Se=93.13%  PP=99.67%  F1=96.286
+  PanTompkins   Se=60.91%  PP=73.41%  F1=66.577
+  Christov      Se=97.80%  PP=99.99%  F1=98.883
+  Elgendi       Se=48.95%  PP=37.16%  F1=42.244
+  Engzee        Se=97.77%  PP=99.99%  F1=98.866
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0602
+  Neurokit      Se=96.42%  PP=99.55%  F1=97.959
+  Hamilton      Se=92.92%  PP=97.60%  F1=95.204
+  PanTompkins   Se=80.01%  PP=85.58%  F1=82.702
+  Christov      Se=94.12%  PP=49.67%  F1=65.025
+  Elgendi       Se= 4.34%  PP= 4.45%  F1= 4.394
+  Engzee        Se=90.75%  PP=93.70%  F1=92.205
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0603
+  Neurokit      Se=99.06%  PP=99.97%  F1=99.517
+  Hamilton      Se=92.72%  PP=96.65%  F1=94.644
+  PanTompkins   Se=10.14%  PP=12.77%  F1=11.307
+  Christov      Se=99.18%  PP=96.13%  F1=97.627
+  Elgendi       Se=53.87%  PP=44.40%  F1=48.679
+  Engzee        Se=72.65%  PP=64.07%  F1=68.091
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0604
+  Neurokit      Se=97.70%  PP=99.90%  F1=98.786
+  Hamilton      Se=92.36%  PP=98.41%  F1=95.292
+  PanTompkins   Se=77.62%  PP=91.88%  F1=84.148
+  Christov      Se=97.84%  PP=88.02%  F1=92.669
+  Elgendi       Se=67.37%  PP=68.87%  F1=68.108
+  Engzee        Se=97.19%  PP=91.70%  F1=94.361
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0605
+  Neurokit      Se=96.73%  PP=99.71%  F1=98.195
+  Hamilton      Se=91.14%  PP=99.16%  F1=94.979
+  PanTompkins   Se=63.38%  PP=77.81%  F1=69.859
+  Christov      Se=92.14%  PP=62.20%  F1=74.265
+  Elgendi       Se=27.67%  PP=28.72%  F1=28.184
+  Engzee        Se=92.48%  PP=99.81%  F1=96.003
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0606
+  Neurokit      Se=98.55%  PP=99.95%  F1=99.242
+  Hamilton      Se=86.90%  PP=97.97%  F1=92.102
+  PanTompkins   Se=55.96%  PP=62.48%  F1=59.037
+  Christov      Se=98.51%  PP=99.99%  F1=99.247
+  Elgendi       Se=70.57%  PP=71.44%  F1=71.002
+  Engzee        Se=98.23%  PP=100.00%  F1=99.106
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0607
+  Neurokit      Se=98.70%  PP=99.96%  F1=99.327
+  Hamilton      Se=96.51%  PP=99.52%  F1=97.993
+  PanTompkins   Se=89.33%  PP=92.94%  F1=91.099
+  Christov      Se=98.74%  PP=99.98%  F1=99.356
+  Elgendi       Se= 1.80%  PP= 1.82%  F1= 1.808
+  Engzee        Se=98.71%  PP=100.00%  F1=99.351
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0609
+  Neurokit      Se=98.69%  PP=99.99%  F1=99.334
+  Hamilton      Se=94.58%  PP=99.68%  F1=97.061
+  PanTompkins   Se=52.30%  PP=56.16%  F1=54.161
+  Christov      Se=98.68%  PP=99.98%  F1=99.323
+  Elgendi       Se= 2.69%  PP= 2.20%  F1= 2.421
+  Engzee        Se=98.42%  PP=100.00%  F1=99.205
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0610
+  Neurokit      Se=99.10%  PP=99.99%  F1=99.540
+  Hamilton      Se=95.77%  PP=99.38%  F1=97.546
+  PanTompkins   Se=75.31%  PP=79.26%  F1=77.235
+  Christov      Se=99.08%  PP=99.99%  F1=99.533
+  Elgendi       Se=45.98%  PP=31.43%  F1=37.336
+  Engzee        Se=99.07%  PP=100.00%  F1=99.533
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0611
+  Neurokit      Se=97.36%  PP=97.12%  F1=97.242
+  Hamilton      Se=10.84%  PP=11.24%  F1=11.041
+  PanTompkins   Se= 7.91%  PP= 8.69%  F1= 8.279
+  Christov      Se=97.47%  PP=99.06%  F1=98.257
+  Elgendi       Se= 2.15%  PP= 1.36%  F1= 1.663
+  Engzee        Se=97.08%  PP=98.33%  F1=97.702
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0612
+  Neurokit      Se=96.82%  PP=99.84%  F1=98.306
+  Hamilton      Se= 6.42%  PP= 6.93%  F1= 6.667
+  PanTompkins   Se= 2.86%  PP= 3.56%  F1= 3.170
+  Christov      Se=96.83%  PP=99.93%  F1=98.355
+  Elgendi       Se=25.06%  PP=14.83%  F1=18.636
+  Engzee        Se=94.65%  PP=99.97%  F1=97.237
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0613
+  Neurokit      Se=95.63%  PP=99.96%  F1=97.748
+  Hamilton      Se=43.54%  PP=45.83%  F1=44.656
+  PanTompkins   Se=12.67%  PP=15.46%  F1=13.929
+  Christov      Se=95.64%  PP=99.99%  F1=97.767
+  Elgendi       Se=56.07%  PP=43.49%  F1=48.989
+  Engzee        Se=95.61%  PP=99.99%  F1=97.747
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0614
+  Neurokit      Se=95.19%  PP=98.57%  F1=96.847
+  Hamilton      Se=48.74%  PP=51.16%  F1=49.922
+  PanTompkins   Se=27.75%  PP=32.03%  F1=29.741
+  Christov      Se=96.00%  PP=98.95%  F1=97.454
+  Elgendi       Se=28.69%  PP=29.45%  F1=29.067
+  Engzee        Se=92.37%  PP=99.12%  F1=95.623
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0615
+  Neurokit      Se=98.51%  PP=99.65%  F1=99.077
+  Hamilton      Se=18.43%  PP=19.62%  F1=19.010
+  PanTompkins   Se=23.75%  PP=29.44%  F1=26.291
+  Christov      Se=98.48%  PP=99.99%  F1=99.227
+  Elgendi       Se=28.90%  PP=16.89%  F1=21.317
+  Engzee        Se=98.41%  PP=99.99%  F1=99.192
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0704
+  Neurokit      Se=98.10%  PP=99.58%  F1=98.833
+  Hamilton      Se=35.75%  PP=36.22%  F1=35.981
+  PanTompkins   Se=76.03%  PP=76.92%  F1=76.475
+  Christov      Se=98.29%  PP=99.22%  F1=98.754
+  Elgendi       Se=31.16%  PP=24.29%  F1=27.304
+  Engzee        Se=97.91%  PP=99.79%  F1=98.840
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0801
+  Neurokit      Se=96.96%  PP=100.00%  F1=98.458
+  Hamilton      Se=92.40%  PP=99.80%  F1=95.956
+  PanTompkins   Se=92.96%  PP=96.63%  F1=94.757
+  Christov      Se=96.92%  PP=100.00%  F1=98.437
+  Elgendi       Se=95.63%  PP=98.88%  F1=97.228
+  Engzee        Se=96.90%  PP=100.00%  F1=98.426
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0808
+  Neurokit      Se=95.74%  PP=98.79%  F1=97.240
+  Hamilton      Se=90.87%  PP=91.78%  F1=91.325
+  PanTompkins   Se=52.52%  PP=57.97%  F1=55.113
+  Christov      Se=97.29%  PP=99.00%  F1=98.134
+  Elgendi       Se=89.12%  PP=92.59%  F1=90.822
+  Engzee        Se=94.64%  PP=95.95%  F1=95.295
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0817
+  Neurokit      Se=81.10%  PP=79.83%  F1=80.461
+  Hamilton      Se=69.93%  PP=72.66%  F1=71.268
+  PanTompkins   Se=62.74%  PP=60.23%  F1=61.461
+  Christov      Se=79.74%  PP=18.56%  F1=30.109
+  Elgendi       Se= 5.97%  PP= 5.83%  F1= 5.896
+  Engzee        Se=11.58%  PP=17.19%  F1=13.837
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e0818
+  Neurokit      Se=97.82%  PP=99.94%  F1=98.868
+  Hamilton      Se=76.83%  PP=87.05%  F1=81.623
+  PanTompkins   Se=88.49%  PP=91.39%  F1=89.916
+  Christov      Se=97.81%  PP=99.96%  F1=98.872
+  Elgendi       Se=97.13%  PP=95.46%  F1=96.290
+  Engzee        Se=97.81%  PP=99.99%  F1=98.887
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e1301
+  Neurokit      Se=98.68%  PP=98.88%  F1=98.782
+  Hamilton      Se=21.94%  PP=40.55%  F1=28.477
+  PanTompkins   Se=14.31%  PP=54.51%  F1=22.669
+  Christov      Se=95.59%  PP=95.45%  F1=95.516
+  Elgendi       Se=23.69%  PP=21.58%  F1=22.590
+  Engzee        Se=70.32%  PP=99.20%  F1=82.300
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e1302
+  Neurokit      Se=94.98%  PP=96.24%  F1=95.604
+  Hamilton      Se=35.61%  PP=36.89%  F1=36.238
+  PanTompkins   Se=40.94%  PP=41.24%  F1=41.091
+  Christov      Se=97.97%  PP=99.25%  F1=98.602
+  Elgendi       Se= 3.08%  PP= 2.74%  F1= 2.902
+  Engzee        Se=10.80%  PP=86.64%  F1=19.210
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+>> e1304
+  Neurokit      Se=98.22%  PP=99.18%  F1=98.697
+  Hamilton      Se=19.52%  PP=75.30%  F1=31.008
+  PanTompkins   Se=12.32%  PP=48.91%  F1=19.680
+  Christov      Se=82.69%  PP=20.17%  F1=32.430
+  Elgendi       Se=63.85%  PP=54.10%  F1=58.570
+  Engzee        Se=92.11%  PP=99.43%  F1=95.628
+  GQRS          Se= 0.00%  PP= 0.00%  F1= 0.000
+
+===== GLOBAL =====
+Sensitivity:  61.91%
+Precision:    68.94%
+F1 Score:     65.236%
+========= NSTDB =========
+========= FANTASIA =========
+Usando 40 registros en fantasia
+=====================================
+ VALIDACIÓN EN fantasia  [PRO]
+=====================================
+
+>> f1o01
+  ⚠️ No se pudo cargar f1o01
+
+>> f1o02
+  ⚠️ No se pudo cargar f1o02
+
+>> f1o03
+  ⚠️ No se pudo cargar f1o03
+
+>> f1o04
+  ⚠️ No se pudo cargar f1o04
+
+>> f1o05
+  ⚠️ No se pudo cargar f1o05
+
+>> f1o06
+  ⚠️ No se pudo cargar f1o06
+
+>> f1o07
+  ⚠️ No se pudo cargar f1o07
+
+>> f1o08
+  ⚠️ No se pudo cargar f1o08
+
+>> f1o09
+  ⚠️ No se pudo cargar f1o09
+
+>> f1o10
+  ⚠️ No se pudo cargar f1o10
+
+>> f1y01
+  ⚠️ No se pudo cargar f1y01
+
+>> f1y02
+  ⚠️ No se pudo cargar f1y02
+
+>> f1y03
+  ⚠️ No se pudo cargar f1y03
+
+>> f1y04
+  ⚠️ No se pudo cargar f1y04
+
+>> f1y05
+  ⚠️ No se pudo cargar f1y05
+
+>> f1y06
+  ⚠️ No se pudo cargar f1y06
+
+>> f1y07
+  ⚠️ No se pudo cargar f1y07
+
+>> f1y08
+  ⚠️ No se pudo cargar f1y08
+
+>> f1y09
+  ⚠️ No se pudo cargar f1y09
+
+>> f1y10
+  ⚠️ No se pudo cargar f1y10
+
+>> f2o01
+  ⚠️ No se pudo cargar f2o01
+
+>> f2o02
+  ⚠️ No se pudo cargar f2o02
+
+>> f2o03
+  ⚠️ No se pudo cargar f2o03
+
+>> f2o04
+  ⚠️ No se pudo cargar f2o04
+
+>> f2o05
+  ⚠️ No se pudo cargar f2o05
+
+>> f2o06
+  ⚠️ No se pudo cargar f2o06
+
+>> f2o07
+  ⚠️ No se pudo cargar f2o07
+
+>> f2o08
+  ⚠️ No se pudo cargar f2o08
+
+>> f2o09
+  ⚠️ No se pudo cargar f2o09
+
+>> f2o10
+  ⚠️ No se pudo cargar f2o10
+
+>> f2y01
+  ⚠️ No se pudo cargar f2y01
+
+>> f2y02
+  ⚠️ No se pudo cargar f2y02
+
+>> f2y03
+  ⚠️ No se pudo cargar f2y03
+
+>> f2y04
+  ⚠️ No se pudo cargar f2y04
+
+>> f2y05
+  ⚠️ No se pudo cargar f2y05
+
+>> f2y06
+  ⚠️ No se pudo cargar f2y06
+
+>> f2y07
+  ⚠️ No se pudo cargar f2y07
+
+>> f2y08
+  ⚠️ No se pudo cargar f2y08
+
+>> f2y09
+  ⚠️ No se pudo cargar f2y09
+
+>> f2y10
+  ⚠️ No se pudo cargar f2y10
+
+===== GLOBAL =====
+Sensitivity:  0.00%
+Precision:    0.00%
+F1 Score:     0.000%

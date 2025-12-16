@@ -1,0 +1,40 @@
+name: Smoke Test Blocks
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: "0 2 * * *"
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install numpy
+
+      - name: Run Basic Smoke Test
+        if: github.event_name != 'schedule'
+        run: |
+          python -m pintos_test.run_blocks_smoke
+
+      - name: Run Strict Smoke Test (Nightly)
+        if: github.event_name == 'schedule'
+        env:
+          STRICT_MODE: "True"
+        run: |
+          python -m pintos_test.run_blocks_smoke_v6
+

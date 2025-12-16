@@ -1,0 +1,69 @@
+# ==============================================================================
+# 5. AMPLITUD
+# ==============================================================================
+
+def compute_amp_block_v10(ecg_window: np.ndarray,
+                          fs: Optional[float] = None) -> Dict[str, Any]:
+    flags: List[str] = []
+    w = _ensure_1d(ecg_window)
+    w_clean = w[np.isfinite(w)]
+
+    if w_clean.size == 0:
+        flags.append("AMP_ALL_NON_FINITE")
+        return _empty_amp_output(flags)
+
+    duration_sec = 0.0
+    if fs is not None and fs > 0:
+        duration_sec = float(w_clean.size / fs)
+        if duration_sec < 0.5:
+            flags.append(f"AMP_WINDOW_SHORT_{duration_sec:.2f}s")
+
+    percentiles_list = [5.0, 25.0, 50.0, 75.0, 95.0]
+    perc_dict = _compute_robust_percentiles(w_clean, percentiles_list)
+
+    p5 = float(perc_dict.get(5.0, 0.0))
+    p25 = float(perc_dict.get(25.0, 0.0))
+    p50 = float(perc_dict.get(50.0, 0.0))
+    p75 = float(perc_dict.get(75.0, 0.0))
+    p95 = float(perc_dict.get(95.0, 0.0))
+
+    try:
+        amp_ptp_mv = max(0.0, p95 - p5)
+        amp_iqr_mv = max(0.0, p75 - p25)
+        amp_median_mv = p50
+        amp_rms_mv = _compute_rms_amplitude(w_clean, "median")
+    except Exception:
+        amp_ptp_mv = amp_iqr_mv = amp_median_mv = amp_rms_mv = 0.0
+        flags.append("AMP_METRICS_ERROR")
+
+    if amp_ptp_mv < 1e-6:
+        flags.append("AMP_NEARLY_FLAT_SIGNAL")
+
+    is_valid = (
+        w_clean.size >= 10 and
+        np.isfinite(amp_ptp_mv) and
+        np.isfinite(amp_iqr_mv) and
+        np.isfinite(amp_rms_mv)
+    )
+
+    if not is_valid:
+        flags.append("AMP_GLOBAL_INVALID")
+
+    return {
+        "amp_ptp_mv": float(amp_ptp_mv),
+        "amp_iqr_mv": float(amp_iqr_mv),
+        "amp_rms_mv": float(amp_rms_mv),
+        "amp_median_mv": float(amp_median_mv),
+        "percentiles_raw": {
+            "P5": p5,
+            "P25": p25,
+            "P50": p50,
+            "P75": p75,
+            "P95": p95,
+        },
+        "is_valid": bool(is_valid),
+        "flags": flags,
+        "n_samples": int(w_clean.size),
+        "window_duration_sec": float(duration_sec),
+    }
+

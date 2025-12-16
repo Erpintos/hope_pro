@@ -1,0 +1,19 @@
+{
+  "AUC": 0.9856856265018074,
+  "F1_default_0.5": 0.8695938168064463,
+  "best_threshold": 0.45,
+  "best_F1": 0.8722751493621831,
+  "n_samples": 129314,
+  "class_counts": {
+    "0": 113376,
+    "1": 15938
+  },
+  "features": [
+    "duration_sec",
+    "energy",
+    "vf_ratio",
+    "vt_ratio",
+    "low_ratio",
+    "hf_ratio"
+  ]
+}

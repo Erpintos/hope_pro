@@ -1,0 +1,211 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2867
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 T\'cdTULO: Roadmap hacia cumplimiento ISO 62304 \'96 Proyecto PINTOS-DEA\
+VERSI\'d3N: v1.0\
+FECHA: [rellenar]\
+RESPONSABLE: [rellenar]\
+\
+----------------------------------------\
+1. CONTEXTO DEL PROYECTO\
+----------------------------------------\
+El proyecto PINTOS-DEA implementa un motor de decisi\'f3n de desfibrilaci\'f3n autom\'e1tica (DEA) basado en:\
+\
+- Arquitectura por ventanas de ECG (t\'edpicamente 8 s).\
+- Extracci\'f3n de caracter\'edsticas (energ\'eda, potencias de banda, ratios espectrales, etc.).\
+- Modelos de Machine Learning (Random Forest, XGBoost y futuro CNN 1D).\
+- Motor de decisi\'f3n determinista (PintosDEAEngine) con l\'f3gica:\
+  - Umbral de probabilidad (thr_shock).\
+  - Guardias espectrales (VF/VT).\
+  - Detecci\'f3n de ruido (varianza).\
+  - Detecci\'f3n de asistolia (amplitud pico-pico).\
+  - Persistencia X-of-Y.\
+  - Latch de \'93SHOCK_ADVISED\'94.\
+\
+Actualmente existe:\
+- Engine v3.x estable.\
+- Modelos entrenados (pintos_shock_global_rf.joblib, pintos_shock_global_xgb.joblib).\
+- Scripts de entrenamiento y validaci\'f3n por base (MITBIH, VFDB, CUDB, LTAFDB, SDDB).\
+- Carpeta de release (`release_v1`) con engine, modelos y reports JSON.\
+\
+Objetivo del roadmap: identificar los pasos necesarios para acercar el software al cumplimiento de **ISO 62304** (Software de dispositivos m\'e9dicos), especialmente para una futura clasificaci\'f3n de seguridad equivalente a **Clase C** (DEA real).\
+\
+----------------------------------------\
+2. NIVEL ACTUAL (RESUMEN)\
+----------------------------------------\
+T\'e9cnico:\
+- \uc0\u10004  Arquitectura modular clara (engine / modelos / validaci\'f3n).\
+- \uc0\u10004  Validaci\'f3n sistem\'e1tica en bases p\'fablicas (MITBIH, VFDB, CUDB, LTAFDB, SDDB).\
+- \uc0\u10004  Control de falsos positivos muy alto en LTAFDB y SDDB (\u8776 0).\
+- \uc0\u10004  Detecci\'f3n robusta de VF en VFDB y CUDB.\
+- \uc0\u10004  Gesti\'f3n b\'e1sica de versiones (release_v1) y m\'e9tricas por modelo.\
+\
+Regulatorio ISO 62304:\
+- ~35\'9640% de lo necesario para Clase C:\
+  - Hay evidencia t\'e9cnica fuerte, pero falta documentaci\'f3n formal, trazabilidad completa de requisitos y gesti\'f3n de riesgos con formato est\'e1ndar.\
+\
+----------------------------------------\
+3. OBJETIVO DEL ROADMAP\
+----------------------------------------\
+Meta: pasar de un sistema \'93precl\'ednico avanzado\'94 a un sistema con:\
+\
+- Requisitos formales documentados (SRS).\
+- Dise\'f1o de software documentado (SAD).\
+- Gesti\'f3n de riesgos alineada con ISO 14971 e integrada con 62304.\
+- Plan de validaci\'f3n y verificaci\'f3n (V&V) completo.\
+- Control de configuraci\'f3n de software y librer\'edas.\
+- Evidencia de pruebas reproducibles.\
+\
+Este roadmap no sustituye al QMS (Sistema de Gesti\'f3n de Calidad), pero define los pasos t\'e9cnicos y documentales m\'ednimos para llegar a una base s\'f3lida compatible con ISO 62304.\
+\
+----------------------------------------\
+4. WORKPACKAGES (WPs)\
+----------------------------------------\
+\
+----------------------------------------\
+WP1 \'96 REQUISITOS DE SOFTWARE (SRS)\
+----------------------------------------\
+Objetivo:\
+Definir y documentar formalmente los requisitos del software del DEA.\
+\
+Tareas:\
+1.1. Crear documento \'93SRS_PINTOS_DEA_v1\'94 (Software Requirements Specification) incluyendo:\
+     - Descripci\'f3n general del sistema.\
+     - Clasificaci\'f3n de seguridad (equivalente a Clase C).\
+     - Requisitos funcionales principales:\
+       - Detecci\'f3n de ritmo desfibrilable (VF/VT).\
+       - Detecci\'f3n de NO SHOCK.\
+       - Detecci\'f3n de asistolia.\
+       - Gesti\'f3n de ruido.\
+       - Persistencia X-of-Y y latch.\
+     - Requisitos de rendimiento (sensibilidad, especificidad, tiempos m\'e1ximos).\
+     - Requisitos de interfaces (entrada ECG, salida de decisi\'f3n).\
+     - Requisitos de registro / logging (para auditor\'eda).\
+1.2. Identificar expl\'edcitamente los \'93Hard Records\'94 como casos frontera (MITBIH 200 / 205 / 207, etc.) y documentarlos en el SRS como parte de los criterios de aceptaci\'f3n.\
+1.3. Versi\'f3n y almacenamiento del SRS en repositorio controlado (ej.: `docs/SRS_PINTOS_DEA_v1.pdf`).\
+\
+Entregables:\
+- SRS_PINTOS_DEA_v1 (PDF/TXT).\
+- Matriz inicial de requisitos cr\'edticos (lista numerada R-001, R-002, ...).\
+\
+----------------------------------------\
+WP2 \'96 DISE\'d1O DE SOFTWARE (SAD)\
+----------------------------------------\
+Objetivo:\
+Documentar la arquitectura y el dise\'f1o interno del sistema.\
+\
+Tareas:\
+2.1. Crear documento \'93SAD_PINTOS_DEA_v1\'94 (Software Architecture Design):\
+     - Diagrama de bloques (adquisici\'f3n \uc0\u8594  ventanas \u8594  features \u8594  modelo \u8594  engine \u8594  decisi\'f3n).\
+     - M\'f3dulos:\
+       - Extracci\'f3n de ventanas.\
+       - Extracci\'f3n de caracter\'edsticas.\
+       - Modelos ML (RF/XGB/CNN).\
+       - Engine (PintosDEAEngine).\
+       - Herramientas de validaci\'f3n.\
+2.2. Describir la l\'f3gica del engine:\
+     - Asystole por amplitud.\
+     - Ruido por varianza.\
+     - Guardias espectrales y umbrales.\
+     - Persistencia X-of-Y.\
+     - Latch de SHOCK_ADVISED.\
+2.3. Documentar interfaces entre m\'f3dulos y los formatos de datos (features, etiquetas, outputs).\
+\
+Entregables:\
+- SAD_PINTOS_DEA_v1 (PDF/TXT con diagramas simples).\
+- Esquema de m\'f3dulos y funciones clave.\
+\
+----------------------------------------\
+WP3 \'96 GESTI\'d3N DE RIESGOS (ISO 14971 + 62304)\
+----------------------------------------\
+Objetivo:\
+Identificar, analizar y mitigar riesgos asociados al software.\
+\
+Tareas:\
+3.1. Crear un archivo \'93RISK_ANALYSIS_PINTOS_DEA_v1\'94 con formato tipo FMEA:\
+     - Riesgo: Falso negativo de shock.\
+     - Riesgo: Falso positivo de shock.\
+     - Riesgo: DECISI\'d3N inestable (oscilaci\'f3n shock/no-shock).\
+     - Riesgo: Fallo por ruido extremo.\
+     - Riesgo: Fallo por se\'f1al saturada / hardware defectuoso.\
+3.2. Para cada riesgo:\
+     - Causas posibles (modelo, engine, datos, hardware).\
+     - Mitigaciones actuales (persistencia, latch, thresholds, validaciones por base).\
+     - Acciones futuras (CNN, ruido NSTDB, ensembles, tests adicionales).\
+3.3. Clasificar la severidad y probabilidad (S, O) y calcular un \'edndice de riesgo.\
+3.4. Documentar c\'f3mo las pruebas actuales (validaciones por base y hard records) reducen el riesgo.\
+\
+Entregables:\
+- RISK_ANALYSIS_PINTOS_DEA_v1 (tabla tipo FMEA).\
+- Lista de riesgos cr\'edticos con mitigaciones.\
+\
+----------------------------------------\
+WP4 \'96 VALIDACI\'d3N Y VERIFICACI\'d3N (V&V)\
+----------------------------------------\
+Objetivo:\
+Codificar y documentar la estrategia de pruebas del sistema.\
+\
+Tareas:\
+4.1. Crear documento \'93VV_PLAN_PINTOS_DEA_v1\'94 con:\
+     - Pruebas unitarias m\'ednimas para:\
+       - engine (ruido, asystole, spectral_guard, X-of-Y, latch).\
+       - extracci\'f3n de features.\
+     - Pruebas de integraci\'f3n:\
+       - simulate_dea en registros representativos.\
+       - validate_base por base (MITBIH, VFDB, CUDB, LTAFDB, SDDB).\
+4.2. Definir criterios de aceptaci\'f3n (por ejemplo):\
+     - VFDB & CUDB: Sensibilidad \uc0\u8776  100% para VF.\
+     - LTAFDB & SDDB: Falsos positivos \uc0\u8776  0.\
+     - MITBIH: l\'edmite de falsos positivos muy bajo y documentado.\
+4.3. Guardar resultados de validaci\'f3n (JSON/CSV) bajo `validate/reports` y enlazarlos al VV_PLAN mediante referencias.\
+\
+Entregables:\
+- VV_PLAN_PINTOS_DEA_v1.\
+- Reports JSON/CSV de validaci\'f3n (ya existentes y futuros).\
+\
+----------------------------------------\
+WP5 \'96 GESTI\'d3N DE CONFIGURACI\'d3N Y RELEASES\
+----------------------------------------\
+Objetivo:\
+Asegurar reproducibilidad del software y sus modelos.\
+\
+Tareas:\
+5.1. Definir formato de versi\'f3n:\
+     - Engine: v3.0, v3.1, ...\
+     - Modelos: `pintos_shock_global_rf_vX.joblib`, etc.\
+5.2. Documentar:\
+     - Versiones de Python, sklearn, xgboost, torch, etc.\
+     - Dependencias congeladas (requirements.txt).\
+5.3. Formalizar el contenido de una release:\
+     - engine.py.\
+     - modelos entrenados.\
+     - m\'e9tricas globales (JSON).\
+     - informes de validaci\'f3n por base.\
+     - resumen de cambios (CHANGELOG).\
+5.4. Crear \'93RELEASE_PROCESS.txt\'94 explicando pasos para generar una nueva release reproducible.\
+\
+Entregables:\
+- requirements.txt / environment.yml.\
+- RELEASE_PROCESS.txt.\
+- release_v1 documentada como baseline.\
+\
+----------------------------------------\
+6. PRIORIDADES (RESUMEN EJECUTIVO)\
+----------------------------------------\
+Fase 1 (corto plazo, t\'e9cnica + doc ligera):\
+- WP1: SRS v1 (especialmente requisitos cl\'ednicos / de rendimiento).\
+- WP2: SAD v1 (diagrama modular).\
+- WP5: requirements.txt + consolidar release_v1 como baseline oficial.\
+\
+Fase 2 (medio plazo):\
+- WP3: An\'e1lisis de riesgos completo (incluyendo Hard Records).\
+- WP4: Plan formal de V&V y consolidar resultados actuales.\
+\
+Fase 3 (largo plazo, ya mirando certificaci\'f3n):\
+- Integrar CNN, ruido NSTDB y ensemble RF+XGB+CNN.\
+- Reejecutar V&V.\
+- Ajustar SRS, SAD y An\'e1lisis de Riesgos a la nueva versi\'f3n del sistema.}

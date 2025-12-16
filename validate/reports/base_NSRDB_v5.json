@@ -1,0 +1,100 @@
+{
+  "db": "NSRDB",
+  "fs": 128.0,
+  "win_sec": 8.0,
+  "step_sec": 4.0,
+  "p_th": 0.5,
+  "shock_model": "train/models/pintos_shock_v5_multibase.joblib",
+  "records": [
+    {
+      "record": "118e00",
+      "n_windows": 1268,
+      "n_shock_windows": 56,
+      "shock_ratio": 0.04416403785488959
+    },
+    {
+      "record": "118e06",
+      "n_windows": 1268,
+      "n_shock_windows": 14,
+      "shock_ratio": 0.011041009463722398
+    },
+    {
+      "record": "118e12",
+      "n_windows": 1268,
+      "n_shock_windows": 1,
+      "shock_ratio": 0.0007886435331230284
+    },
+    {
+      "record": "118e18",
+      "n_windows": 1268,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "118e24",
+      "n_windows": 1268,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "118e_6",
+      "n_windows": 1268,
+      "n_shock_windows": 21,
+      "shock_ratio": 0.016561514195583597
+    },
+    {
+      "record": "119e00",
+      "n_windows": 1268,
+      "n_shock_windows": 37,
+      "shock_ratio": 0.02917981072555205
+    },
+    {
+      "record": "119e06",
+      "n_windows": 1268,
+      "n_shock_windows": 8,
+      "shock_ratio": 0.006309148264984227
+    },
+    {
+      "record": "119e12",
+      "n_windows": 1268,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "119e18",
+      "n_windows": 1268,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "119e24",
+      "n_windows": 1268,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "119e_6",
+      "n_windows": 1268,
+      "n_shock_windows": 13,
+      "shock_ratio": 0.01025236593059937
+    },
+    {
+      "record": "bw",
+      "n_windows": 1268,
+      "n_shock_windows": 97,
+      "shock_ratio": 0.07649842271293375
+    },
+    {
+      "record": "em",
+      "n_windows": 1268,
+      "n_shock_windows": 224,
+      "shock_ratio": 0.17665615141955837
+    },
+    {
+      "record": "ma",
+      "n_windows": 1268,
+      "n_shock_windows": 457,
+      "shock_ratio": 0.36041009463722395
+    }
+  ]
+}

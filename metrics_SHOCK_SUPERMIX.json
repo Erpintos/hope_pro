@@ -1,0 +1,14 @@
+{
+  "AUC": 0.9810164216079591,
+  "best_thr": 0.4266666666666667,
+  "best_f1": 0.8333874634621631,
+  "features": [
+    "duration_sec",
+    "energy",
+    "vf_ratio",
+    "vt_ratio",
+    "low_ratio",
+    "hf_ratio"
+  ],
+  "n_samples": 149116
+}

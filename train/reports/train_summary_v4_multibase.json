@@ -1,0 +1,39 @@
+{
+  "acc": 0.9900032747892932,
+  "f1": 0.9122010293672419,
+  "recall": 0.9465912661011624,
+  "precision": 0.8802220274612913,
+  "total_windows": 290093,
+  "per_db": {
+    "MITBIH": {
+      "n_windows": 21600,
+      "n_shock": 0,
+      "n_noshock": 21600
+    },
+    "VFDB": {
+      "n_windows": 11506,
+      "n_shock": 11506,
+      "n_noshock": 0
+    },
+    "CUDB": {
+      "n_windows": 4410,
+      "n_shock": 4410,
+      "n_noshock": 0
+    },
+    "EDB": {
+      "n_windows": 161820,
+      "n_shock": 0,
+      "n_noshock": 161820
+    },
+    "NSRDB": {
+      "n_windows": 19020,
+      "n_shock": 0,
+      "n_noshock": 19020
+    },
+    "FANTASIA": {
+      "n_windows": 71737,
+      "n_shock": 0,
+      "n_noshock": 71737
+    }
+  }
+}

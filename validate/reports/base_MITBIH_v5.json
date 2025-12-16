@@ -1,0 +1,298 @@
+{
+  "db": "MITBIH",
+  "fs": 360.0,
+  "win_sec": 8.0,
+  "step_sec": 4.0,
+  "p_th": 0.5,
+  "shock_model": "train/models/pintos_shock_v5_multibase.joblib",
+  "records": [
+    {
+      "record": "100",
+      "n_windows": 450,
+      "n_shock_windows": 23,
+      "shock_ratio": 0.051111111111111114
+    },
+    {
+      "record": "101",
+      "n_windows": 450,
+      "n_shock_windows": 1,
+      "shock_ratio": 0.0022222222222222222
+    },
+    {
+      "record": "102",
+      "n_windows": 450,
+      "n_shock_windows": 153,
+      "shock_ratio": 0.34
+    },
+    {
+      "record": "103",
+      "n_windows": 450,
+      "n_shock_windows": 2,
+      "shock_ratio": 0.0044444444444444444
+    },
+    {
+      "record": "104",
+      "n_windows": 450,
+      "n_shock_windows": 57,
+      "shock_ratio": 0.12666666666666668
+    },
+    {
+      "record": "105",
+      "n_windows": 450,
+      "n_shock_windows": 51,
+      "shock_ratio": 0.11333333333333333
+    },
+    {
+      "record": "106",
+      "n_windows": 450,
+      "n_shock_windows": 66,
+      "shock_ratio": 0.14666666666666667
+    },
+    {
+      "record": "107",
+      "n_windows": 450,
+      "n_shock_windows": 17,
+      "shock_ratio": 0.03777777777777778
+    },
+    {
+      "record": "108",
+      "n_windows": 450,
+      "n_shock_windows": 103,
+      "shock_ratio": 0.2288888888888889
+    },
+    {
+      "record": "109",
+      "n_windows": 450,
+      "n_shock_windows": 37,
+      "shock_ratio": 0.08222222222222222
+    },
+    {
+      "record": "111",
+      "n_windows": 450,
+      "n_shock_windows": 101,
+      "shock_ratio": 0.22444444444444445
+    },
+    {
+      "record": "112",
+      "n_windows": 450,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "113",
+      "n_windows": 450,
+      "n_shock_windows": 4,
+      "shock_ratio": 0.008888888888888889
+    },
+    {
+      "record": "114",
+      "n_windows": 450,
+      "n_shock_windows": 90,
+      "shock_ratio": 0.2
+    },
+    {
+      "record": "115",
+      "n_windows": 450,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "116",
+      "n_windows": 450,
+      "n_shock_windows": 2,
+      "shock_ratio": 0.0044444444444444444
+    },
+    {
+      "record": "117",
+      "n_windows": 450,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "118",
+      "n_windows": 450,
+      "n_shock_windows": 2,
+      "shock_ratio": 0.0044444444444444444
+    },
+    {
+      "record": "119",
+      "n_windows": 450,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "121",
+      "n_windows": 450,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "122",
+      "n_windows": 450,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "123",
+      "n_windows": 450,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "124",
+      "n_windows": 450,
+      "n_shock_windows": 1,
+      "shock_ratio": 0.0022222222222222222
+    },
+    {
+      "record": "200",
+      "n_windows": 450,
+      "n_shock_windows": 235,
+      "shock_ratio": 0.5222222222222223
+    },
+    {
+      "record": "201",
+      "n_windows": 450,
+      "n_shock_windows": 1,
+      "shock_ratio": 0.0022222222222222222
+    },
+    {
+      "record": "202",
+      "n_windows": 450,
+      "n_shock_windows": 16,
+      "shock_ratio": 0.035555555555555556
+    },
+    {
+      "record": "203",
+      "n_windows": 450,
+      "n_shock_windows": 196,
+      "shock_ratio": 0.43555555555555553
+    },
+    {
+      "record": "205",
+      "n_windows": 450,
+      "n_shock_windows": 139,
+      "shock_ratio": 0.3088888888888889
+    },
+    {
+      "record": "207",
+      "n_windows": 450,
+      "n_shock_windows": 74,
+      "shock_ratio": 0.16444444444444445
+    },
+    {
+      "record": "208",
+      "n_windows": 450,
+      "n_shock_windows": 133,
+      "shock_ratio": 0.29555555555555557
+    },
+    {
+      "record": "209",
+      "n_windows": 450,
+      "n_shock_windows": 194,
+      "shock_ratio": 0.4311111111111111
+    },
+    {
+      "record": "210",
+      "n_windows": 450,
+      "n_shock_windows": 61,
+      "shock_ratio": 0.13555555555555557
+    },
+    {
+      "record": "212",
+      "n_windows": 450,
+      "n_shock_windows": 223,
+      "shock_ratio": 0.4955555555555556
+    },
+    {
+      "record": "213",
+      "n_windows": 450,
+      "n_shock_windows": 256,
+      "shock_ratio": 0.5688888888888889
+    },
+    {
+      "record": "214",
+      "n_windows": 450,
+      "n_shock_windows": 40,
+      "shock_ratio": 0.08888888888888889
+    },
+    {
+      "record": "215",
+      "n_windows": 450,
+      "n_shock_windows": 93,
+      "shock_ratio": 0.20666666666666667
+    },
+    {
+      "record": "217",
+      "n_windows": 450,
+      "n_shock_windows": 58,
+      "shock_ratio": 0.1288888888888889
+    },
+    {
+      "record": "219",
+      "n_windows": 450,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "220",
+      "n_windows": 450,
+      "n_shock_windows": 4,
+      "shock_ratio": 0.008888888888888889
+    },
+    {
+      "record": "221",
+      "n_windows": 450,
+      "n_shock_windows": 55,
+      "shock_ratio": 0.12222222222222222
+    },
+    {
+      "record": "222",
+      "n_windows": 450,
+      "n_shock_windows": 157,
+      "shock_ratio": 0.3488888888888889
+    },
+    {
+      "record": "223",
+      "n_windows": 450,
+      "n_shock_windows": 0,
+      "shock_ratio": 0.0
+    },
+    {
+      "record": "228",
+      "n_windows": 450,
+      "n_shock_windows": 173,
+      "shock_ratio": 0.3844444444444444
+    },
+    {
+      "record": "230",
+      "n_windows": 450,
+      "n_shock_windows": 62,
+      "shock_ratio": 0.13777777777777778
+    },
+    {
+      "record": "231",
+      "n_windows": 450,
+      "n_shock_windows": 41,
+      "shock_ratio": 0.09111111111111111
+    },
+    {
+      "record": "232",
+      "n_windows": 450,
+      "n_shock_windows": 85,
+      "shock_ratio": 0.18888888888888888
+    },
+    {
+      "record": "233",
+      "n_windows": 450,
+      "n_shock_windows": 187,
+      "shock_ratio": 0.41555555555555557
+    },
+    {
+      "record": "234",
+      "n_windows": 450,
+      "n_shock_windows": 18,
+      "shock_ratio": 0.04
+    }
+  ]
+}

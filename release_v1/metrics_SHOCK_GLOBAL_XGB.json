@@ -1,0 +1,35 @@
+{
+  "AUC": 0.9612616821467257,
+  "F1_at_0.5": 0.5282608695652173,
+  "best_threshold": 0.8303712606430054,
+  "best_F1": 0.6513563501849569,
+  "n_samples_full": 4483607,
+  "n_samples_balanced": 262208,
+  "class_counts_full": {
+    "0": 4467219,
+    "1": 16388
+  },
+  "class_counts_balanced": {
+    "0": 245820,
+    "1": 16388
+  },
+  "features": [
+    "duration_sec",
+    "energy",
+    "vf_ratio",
+    "vt_ratio",
+    "low_ratio",
+    "hf_ratio"
+  ],
+  "sources": [
+    "CUDB",
+    "FANTASIA",
+    "HARD_200_207",
+    "INCART",
+    "LTAFDB",
+    "MITBIH",
+    "NSRDB",
+    "SDDB",
+    "VFDB"
+  ]
+}

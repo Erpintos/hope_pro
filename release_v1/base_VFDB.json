@@ -1,0 +1,160 @@
+{
+  "database": "VFDB",
+  "n_records": 22,
+  "records": [
+    {
+      "record": "418",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "419",
+      "windows": 524,
+      "shock_windows": 6,
+      "shock_ratio": 0.01145038167936746,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "420",
+      "windows": 524,
+      "shock_windows": 7,
+      "shock_ratio": 0.013358778625928705,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "421",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "422",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "423",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "424",
+      "windows": 524,
+      "shock_windows": 6,
+      "shock_ratio": 0.01145038167936746,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "425",
+      "windows": 524,
+      "shock_windows": 7,
+      "shock_ratio": 0.013358778625928705,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "426",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "427",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "428",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "429",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "430",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "602",
+      "windows": 524,
+      "shock_windows": 5,
+      "shock_ratio": 0.009541984732806218,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "605",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "607",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "609",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "610",
+      "windows": 524,
+      "shock_windows": 5,
+      "shock_ratio": 0.009541984732806218,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "611",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "612",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "614",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    },
+    {
+      "record": "615",
+      "windows": 524,
+      "shock_windows": 4,
+      "shock_ratio": 0.007633587786244974,
+      "final_decision": "SHOCK_ADVISED"
+    }
+  ]
+}
