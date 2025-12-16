@@ -18,3 +18,27 @@ logs/
 report_*/
 reports_*/
 debug_*/
+
+# modelos / tensores / binarios
+*.keras
+*.h5
+*.pt
+*.pth
+*.onnx
+*.tflite
+*.npy
+*.npz
+*.pkl
+*.pickle
+
+# excels / zips
+*.xlsx
+*.zip
+
+# wfdb / señales
+*.atr
+*.xws
+*.mat
+
+# caches
+.ipynb_checkpoints/
