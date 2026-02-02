@@ -154,7 +154,7 @@ def bloque_amplitud_v10(
     # Si PTP es muy alto pero IQR es normal → probable artefacto puntual
     if (amp_ptp_mv > 2.0 and amp_iqr_mv < 0.5):
         flags.append("AMP_METRICS_MISMATCH_POSSIBLE_ARTIFACT")
-        confidence *= 0.7
+        conf *= 0.7
 
     # Score por tabla
     score_amp_mv = score_amp_from_ptp_mv(amp_ptp_mv)

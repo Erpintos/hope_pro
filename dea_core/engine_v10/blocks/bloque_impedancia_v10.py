@@ -83,7 +83,6 @@ def _count_transients(x: np.ndarray, fs: float, k_mad: float = 10.0, min_sep_s: 
             last = int(j)
     return int(count)
 
-
 # -----------------------------
 # Core metrics
 # -----------------------------
@@ -126,11 +125,14 @@ def compute_impedance_metrics(
 
     # Bandpowers sobre impedancia (la impedancia suele ser lenta)
     p_total = _bandpower_welch(x, fs_imp, 0.1, 10.0)
-    p_cpr   = _bandpower_welch(x, fs_imp, 1.0, 3.0)   # compresiones (≈ 60–180/min)
-    p_mot   = _bandpower_welch(x, fs_imp, 0.3, 8.0)   # movimiento general
+    p_cpr   = _bandpower_welch(x, fs_imp, 1.0, 3.0)
+
+    # ✅ motion: energía rápida vs lenta (evita ratio ~1 constante)
+    p_lo = _bandpower_welch(x, fs_imp, 0.1, 2.0)
+    p_hi = _bandpower_welch(x, fs_imp, 2.0, 8.0)
 
     cpr_ratio = float(_safe_ratio(p_cpr, p_total))
-    motion_ratio = float(_safe_ratio(p_mot, p_total))
+    motion_ratio = float(_safe_ratio(p_hi, p_lo))
 
     return {
         "median_ohm": med,
@@ -319,9 +321,10 @@ def bloque_impedancia_v10_1(
     # Motion detection (ratio movimiento) + transitorios
     motion_ratio = float(m.get("motion_ratio", 0.0))
     transients = float(m.get("transient_count", 0.0))
+    # ✅ motion = transitorios o ratio alto SOLO si NO estamos en contacto degradado/lead-off
     motion_detected = bool(
-        (np.isfinite(motion_ratio) and motion_ratio >= 0.50) or
-        (np.isfinite(transients) and transients >= 3.0)
+        (np.isfinite(transients) and transients >= 3.0) or
+        (contact_state == "GOOD" and np.isfinite(motion_ratio) and motion_ratio >= 1.20)
     )
     if motion_detected:
         flags.append("IMP_MOTION_DETECTED")

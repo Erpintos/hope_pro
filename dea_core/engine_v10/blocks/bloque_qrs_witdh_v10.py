@@ -431,19 +431,37 @@ def _compute_qrs_width_dual(
 # Score (sin contexto)
 # =============================================================================
 def score_qrs_width_v10(qrs: Dict[str, Any]) -> Tuple[int, List[str]]:
+    """
+    Scoring conservador:
+      - Si estamos en FALLBACK_HF (sin clínico), NUNCA vetamos por NARROW.
+      - Si conf baja / uncertain -> neutro.
+      - NARROW veta SOLO cuando hay condiciones clínicas razonables.
+      - WIDE suma +1 pero CONTEXT_ONLY.
+    """
     width = float(qrs.get("qrs_width_ms", 0.0))
     conf = float(qrs.get("confidence", 0.0))
     cls = str(qrs.get("classification", "UNCERTAIN"))
+    base_flags = qrs.get("flags", [])
+    base_flags = base_flags if isinstance(base_flags, list) else []
 
+    # --- FIX: si estamos en fallback HF, no es clínicamente interpretable -> neutro
+    if "QRS_CLINICAL_UNAVAILABLE_FALLBACK_HF" in base_flags:
+        qrs["_debug_reason"] = "FALLBACK_HF_NEUTRAL"
+        return 0, ["QRS_UNCERTAIN_FALLBACK_HF"]
+
+    # Salida temprana por baja confianza / sin ancho / uncertain
     if conf < 0.35 or width <= 0.0 or cls == "UNCERTAIN":
         qrs["_debug_reason"] = "LOW_CONF_EARLY_EXIT"
         return 0, ["QRS_SCORE_LOW_CONFIDENCE"]
 
+    # Scoring por clase
     if cls == "NARROW":
         return -2, ["QRS_NARROW_VETO"]
     if cls == "BORDERLINE":
         return 0, ["QRS_BORDERLINE_NEUTRAL"]
+
     return +1, ["QRS_WIDE_CONTEXT_ONLY"]
+
 
 
 # =============================================================================
