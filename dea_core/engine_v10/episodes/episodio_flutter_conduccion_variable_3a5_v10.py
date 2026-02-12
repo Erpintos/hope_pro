@@ -10,37 +10,63 @@ CFG: Dict[str, Any] = {
     "policy": "VETO_SHOCK",
     # (path, central_lo, central_hi, tol_lo, tol_hi)
     "vars": [
-        # -------- GATE / CALIDAD --------
-        ("blocks_bridged.sqi.score01", 0.70, 0.95, 0.55, 0.95),
-        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.55, 0.90, 0.45, 0.90),
-        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 0.012, 0.00, 0.025),
-        ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.08, 0.28, 0.08, 0.35),
+        # =====================================================================
+        # GATE — calidad suficiente para ver ondas F (gate blando)
+        # =====================================================================
+        ("blocks_bridged.sqi.score01", 0.65, 0.95, 0.50, 0.98),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.52, 0.88, 0.42, 0.92),
+        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 1.2, 0.00, 2.5),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.08, 0.30, 0.07, 0.38),
 
-        # -------- ENERGÍA / AMPLITUD --------
-        ("blocks_bridged.energia.ene01", 0.35, 0.75, 0.25, 0.85),
-        ("blocks_bridged.energia.ene_pct", 0.10, 0.35, 0.07, 0.40),
-        ("blocks_bridged.amplitud.val", 0.20, 1.20, 0.15, 1.20),
-        ("blocks_raw._base_metrics.amp_ptp_mv", 0.50, 3.00, 0.50, 3.80),
+        # =====================================================================
+        # ENERGÍA / AMPLITUD — SVT existe, no es núcleo diagnóstico
+        # =====================================================================
+        ("blocks_bridged.energia.ene01", 0.35, 0.80, 0.25, 0.88),
+        ("blocks_bridged.energia.ene_pct", 0.08, 0.40, 0.06, 0.45),
+        ("blocks_bridged.amplitud.val", 0.18, 1.15, 0.12, 1.35),
+        ("blocks_raw._base_metrics.amp_ptp_mv", 0.45, 3.00, 0.35, 3.80),
 
-        # -------- RR / FRECUENCIA --------
-        ("blocks_bridged.ritmo.lpm", 60.0, 115.0, 50.0, 125.0),
-        ("blocks_bridged.df_hz.val", 1.0, 1.9, 0.7, 2.2),
-        ("blocks_bridged.organizacion.details.rr_cv", 0.10, 0.28, 0.08, 0.35),
-        ("blocks_bridged.organizacion.details.rr_cond_entropy_01", 0.25, 0.55, 0.20, 0.65),
-        ("blocks_bridged.twave.metrics.rr_short_frac", 0.04, 0.22, 0.04, 0.30),
+        # =====================================================================
+        # RITMO — conducción ventricular 3:1 a 5:1
+        # =====================================================================
+        # Pico clínico ~80–100 LPM
+        ("blocks_bridged.ritmo.lpm", 65.0, 110.0, 55.0, 120.0),
 
-        # -------- ORGANIZACIÓN --------
-        ("blocks_bridged.organizacion.details.org01", 0.45, 0.80, 0.35, 0.85),
-        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence", 0.40, 0.80, 0.30, 0.88),
-        ("blocks_bridged.organizacion.details.morph_consistency_01", 0.60, 0.95, 0.50, 0.95),
-        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.55, 0.90, 0.45, 0.92),
+        # Frecuencia ventricular dominante (Hz ≈ lpm / 60)
+        ("blocks_bridged.df_hz.val", 1.15, 1.75, 0.95, 1.95),
 
-        # -------- MORFOLOGÍA --------
-        ("blocks_bridged.morfologia.details.qrs_width_ms", 80.0, 120.0, 80.0, 150.0),
-        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.60, 0.90, 0.50, 0.90),
+        # =====================================================================
+        # IRREGULARIDAD — firma Wenckebach / bloqueo variable (NO FA)
+        # =====================================================================
+        # CV intermedio: más que flutter 2:1, menos que FA
+        ("blocks_bridged.ritmo.rr_cv", 0.12, 0.26, 0.09, 0.32),
+
+        # Entropía media por patrón de bloqueo rítmico
+        ("blocks_bridged.ritmo.rr_cond_entropy_01",  0.28, 0.52, 0.22, 0.62),
+
+        # RR cortos: pueden existir, pero no dominan (no ectopia)
+        ("blocks_bridged.twave.metrics.rr_short_frac",  0.03, 0.22, 0.01, 0.30),
+
+        # =====================================================================
+        # ORGANIZACIÓN — intermedia-alta (menor que 2:1, mayor que FA)
+        # =====================================================================
+        ("blocks_bridged.organizacion.details.org01",  0.48, 0.78, 0.40, 0.85),
+
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence",  0.45, 0.82, 0.38, 0.88),
+
+        ("blocks_bridged.organizacion.details.morph_consistency_01",  0.60, 0.95, 0.50, 0.95),
+
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max",  0.55, 0.90, 0.45, 0.92),
+
+        # =====================================================================
+        # MORFOLOGÍA — MURO SVT (protección frente a TV)
+        # =====================================================================
+        # Central estricto; tolerancia permite aberrancia
+        ("blocks_bridged.morfologia.details.qrs_width_ms",  80.0, 120.0, 70.0, 150.0),
+
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj",  0.60, 0.90, 0.50, 0.90),
     ],
 }
-
 
 def evaluate_flutter_conduccion_variable_3a5_v10(
     blocks_raw: Dict[str, Any],

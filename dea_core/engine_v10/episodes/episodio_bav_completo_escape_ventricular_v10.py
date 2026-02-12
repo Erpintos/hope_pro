@@ -8,26 +8,39 @@ EP_NAME = 'COMPLETE_AV_BLOCK_VENTRICULAR_ESCAPE'
 
 CFG: Dict[str, Any] = {
     "policy": 'VETO_SHOCK',
-    "vars": [
-        ('blocks_bridged.sqi.score01', 0.75, 0.95, 0.6, 0.95),
-        ('blocks_raw._base_metrics.sqi.p_ecg_ratio', 0.55, 0.92, 0.45, 0.92),
-        ('blocks_raw._base_metrics.sqi.clipping_pct', 0.0, 0.008, 0.0, 0.018),
-        ('blocks_raw._base_metrics.df_hz.spectral_flatness', 0.06, 0.22, 0.06, 0.3),
-        ('blocks_bridged.energia.ene01', 0.4, 0.85, 0.3, 0.85),
-        ('blocks_bridged.energia.ene_pct', 0.1, 0.4, 0.07, 0.4),
-        ('blocks_bridged.amplitud.val', 0.2, 1.4, 0.15, 1.4),
-        ('blocks_raw._base_metrics.amp_ptp_mv', 0.5, 3.5, 0.5, 4.5),
-        ('blocks_bridged.ritmo.lpm', 20.0, 45.0, 15.0, 55.0),
-        ('blocks_bridged.df_hz.val', 0.35, 0.75, 0.35, 0.9),
-        ('blocks_bridged.organizacion.details.rr_cv', 0.01, 0.08, 0.01, 0.12),
-        ('blocks_bridged.organizacion.details.rr_cond_entropy_01', 0.05, 0.25, 0.05, 0.35),
-        ('blocks_bridged.twave.metrics.rr_short_frac', 0.0, 0.08, 0.0, 0.12),
-        ('blocks_bridged.organizacion.details.org01', 0.7, 0.95, 0.6, 0.95),
-        ('blocks_bridged.organizacion.details.spectral.score_spec_coherence', 0.65, 0.95, 0.55, 0.95),
-        ('blocks_bridged.organizacion.details.morph_consistency_01', 0.75, 0.98, 0.65, 0.98),
-        ('blocks_bridged.organizacion.details.clusters.cluster_fracs__max', 0.75, 0.98, 0.65, 0.98),
-        ('blocks_bridged.morfologia.details.qrs_width_ms', 140.0, 220.0, 140.0, 240.0),
-        ('blocks_bridged.morfologia.details.qrs_confidence_adj', 0.65, 0.92, 0.55, 0.92),
+    "vars":[
+        # -------- GATE --------
+        ("blocks_bridged.sqi.score01", 0.75, 0.95, 0.60, 0.97),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.55, 0.92, 0.45, 0.92),
+        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 0.8, 0.00, 1.8),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.06, 0.22, 0.05, 0.30),
+
+        # -------- ENERGÍA --------
+        ("blocks_bridged.energia.ene01", 0.40, 0.82, 0.30, 0.85),
+        ("blocks_bridged.energia.ene_pct", 0.12, 0.40, 0.08, 0.45),
+
+        # -------- AMPLITUD --------
+        ("blocks_bridged.amplitud.val", 0.25, 1.40, 0.18, 1.60),
+        ("blocks_raw._base_metrics.amp_ptp_mv", 0.60, 3.50, 0.50, 4.50),
+
+        # -------- RITMO (escape típico) --------
+        ("blocks_bridged.ritmo.lpm", 20.0, 45.0, 15.0, 52.0),   # <- tol_hi ajustado
+        ("blocks_bridged.df_hz.val", 0.35, 0.75, 0.30, 0.85),    # <- tol_hi ajustado
+
+        # -------- REGULARIDAD --------
+        ("blocks_bridged.organizacion.details.rr_cv", 0.01, 0.06, 0.01, 0.12),
+        ("blocks_bridged.organizacion.details.rr_cond_entropy_01", 0.05, 0.22, 0.03, 0.35),
+        ("blocks_bridged.twave.metrics.rr_short_frac", 0.00, 0.08, 0.00, 0.12),
+
+        # -------- ORGANIZACIÓN --------
+        ("blocks_bridged.organizacion.details.org01", 0.75, 0.96, 0.65, 0.97),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence", 0.70, 0.95, 0.60, 0.96),
+        ("blocks_bridged.organizacion.details.morph_consistency_01", 0.80, 0.98, 0.70, 0.98),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.75, 0.98, 0.65, 0.98),
+
+        # -------- MORFOLOGÍA --------
+        ("blocks_bridged.morfologia.details.qrs_width_ms", 150.0, 240.0, 140.0, 260.0),
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.70, 0.94, 0.60, 0.95),
     ],
 }
 

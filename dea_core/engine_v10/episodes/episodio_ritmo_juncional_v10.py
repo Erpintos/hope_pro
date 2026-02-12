@@ -10,36 +10,44 @@ CFG: Dict[str, Any] = {
     "policy": "VETO_SHOCK",
     # (path, central_lo, central_hi, tol_lo, tol_hi)
     "vars": [
-        ("blocks_bridged.sqi.score01", 0.75, 0.95, 0.60, 0.95),
-        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.55, 0.90, 0.45, 0.90),
-        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 0.008, 0.00, 0.015),
-        ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.06, 0.20, 0.06, 0.28),
+        # -------- GATE / CALIDAD (4 Hits) --------
+        # Señal suficientemente limpia para validar juncional (ausencia/atipia de onda P)
+        ("blocks_bridged.sqi.score01",                 0.745, 0.955, 0.60, 0.96),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio",   0.57,  0.91,  0.45, 0.92),
+        ("blocks_raw._base_metrics.sqi.clipping_pct",  0.00,  0.7, 0.00, 1.4),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness",  0.055, 0.195, 0.05, 0.28),
 
-        ("blocks_bridged.energia.ene01", 0.45, 0.85, 0.35, 0.85),
-        ("blocks_bridged.energia.ene_pct", 0.12, 0.40, 0.08, 0.40),
+        # -------- ENERGÍA (2 Hits) --------
+        # Ritmo supraventricular con perfusión estable
+        ("blocks_bridged.energia.ene01",               0.46,  0.86,  0.36, 0.87),
+        ("blocks_bridged.energia.ene_pct",             0.125, 0.395, 0.08, 0.41),
 
-        ("blocks_bridged.amplitud.val", 0.20, 1.00, 0.15, 1.00),
-        ("blocks_raw._base_metrics.amp_ptp_mv", 0.40, 2.60, 0.40, 3.20),
+        # -------- AMPLITUD (2 Hits) --------
+        # Amplitud fisiológica: evita colisión con PEA/agónico
+        ("blocks_bridged.amplitud.val",                0.205, 1.02,  0.15, 1.05),
+        ("blocks_raw._base_metrics.amp_ptp_mv",        0.42,  2.70,  0.40, 3.30),
 
-        ("blocks_bridged.ritmo.lpm", 40.0, 60.0, 35.0, 70.0),
-        ("blocks_bridged.df_hz.val", 0.70, 1.20, 0.70, 1.40),
-        ("blocks_bridged.ritmo.rr_cv", 0.01, 0.08, 0.01, 0.12),
-        ("blocks_bridged.ritmo.rr_cond_entropy_01", 0.05, 0.25, 0.05, 0.35),
-        ("blocks_bridged.twave.metrics.rr_short_frac", 0.00, 0.08, 0.00, 0.12),
+        # -------- RR / DINÁMICA — DOMICILIO 40–60 LPM (5 Hits) --------
+        ("blocks_bridged.ritmo.lpm",                   40.0,  60.0,  35.0, 70.0),
+        # 40–60 lpm -> 0.67–1.00 Hz; 35–70 lpm -> 0.58–1.17 Hz
+        ("blocks_bridged.df_hz.val",                   0.67,  1.00,  0.58, 1.17),
 
-        ("blocks_bridged.organizacion.details.org01", 0.65, 0.92, 0.55, 0.92),
-        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence", 0.60, 0.90, 0.50, 0.95),
-        ("blocks_bridged.organizacion.details.morph_consistency_01", 0.70, 0.96, 0.60, 0.96),
-        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.70, 0.95, 0.60, 0.95),
+        # Ultra-regularidad metronómica (diferenciador clave vs sinusal)
+        ("blocks_bridged.ritmo.rr_cv",  0.012, 0.075, 0.01, 0.115),
+        ("blocks_bridged.ritmo.rr_cond_entropy_01",  0.048, 0.245, 0.04, 0.36),
+        ("blocks_bridged.twave.metrics.rr_short_frac", 0.00,  0.075, 0.00, 0.115),
 
-        ("blocks_bridged.morfologia.details.qrs_width_ms", 80.0, 120.0, 80.0, 130.0),
-        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.70, 0.93, 0.60, 0.93),
+        # -------- ORGANIZACIÓN — Monomórfico nodal (4 Hits) --------
+        ("blocks_bridged.organizacion.details.org01",  0.67,  0.935, 0.55, 0.94),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence",  0.62,  0.925, 0.50, 0.96),
+        ("blocks_bridged.organizacion.details.morph_consistency_01",  0.72,  0.965, 0.60, 0.97),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max",  0.72,  0.955, 0.60, 0.96),
 
-        ("blocks_bridged.ruido.powerline_dom_db", 0.00, 10.0, 0.00, 18.0),
-        ("blocks_bridged.ruido.score01", 0.10, 0.45, 0.10, 0.60),
+        # -------- MORFOLOGÍA — Muro SVT estrecho (2 Hits) --------
+        ("blocks_bridged.morfologia.details.qrs_width_ms",  78.0, 115.0, 75.0, 125.0),
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj",  0.72, 0.94,  0.60, 0.95),
     ],
 }
-
 
 def evaluate_ritmo_juncional_v10(
     blocks_raw: Dict[str, Any],

@@ -7,27 +7,40 @@ from .episode_utils_v10 import get_path, in_range
 EP_NAME = 'AF_SLOW_VENTRICULAR_RESPONSE'
 
 CFG: Dict[str, Any] = {
-    "policy": 'VETO_SHOCK',
+"policy": 'VETO_SHOCK',
     "vars": [
-        ('blocks_bridged.sqi.score01', 0.7, 0.95, 0.55, 0.95),
-        ('blocks_raw._base_metrics.sqi.p_ecg_ratio', 0.55, 0.9, 0.45, 0.9),
-        ('blocks_raw._base_metrics.sqi.clipping_pct', 0.0, 0.01, 0.0, 0.02),
-        ('blocks_raw._base_metrics.df_hz.spectral_flatness', 0.08, 0.3, 0.08, 0.36),
-        ('blocks_bridged.energia.ene01', 0.4, 0.85, 0.3, 0.85),
-        ('blocks_bridged.energia.ene_pct', 0.1, 0.4, 0.07, 0.4),
-        ('blocks_bridged.amplitud.val', 0.18, 1.1, 0.12, 1.1),
-        ('blocks_raw._base_metrics.amp_ptp_mv', 0.4, 2.8, 0.4, 3.6),
-        ('blocks_bridged.ritmo.lpm', 40.0, 80.0, 30.0, 95.0),
-        ('blocks_bridged.df_hz.val', 0.7, 1.3, 0.45, 1.6),
-        ('blocks_bridged.organizacion.details.rr_cv', 0.18, 0.4, 0.12, 0.5),
-        ('blocks_bridged.organizacion.details.rr_cond_entropy_01', 0.45, 0.85, 0.35, 0.92),
-        ('blocks_bridged.twave.metrics.rr_short_frac', 0.03, 0.2, 0.03, 0.28),
-        ('blocks_bridged.organizacion.details.org01', 0.2, 0.55, 0.15, 0.6),
-        ('blocks_bridged.organizacion.details.spectral.score_spec_coherence', 0.15, 0.5, 0.15, 0.55),
-        ('blocks_bridged.organizacion.details.morph_consistency_01', 0.55, 0.9, 0.45, 0.9),
-        ('blocks_bridged.organizacion.details.clusters.cluster_fracs__max', 0.45, 0.85, 0.4, 0.9),
-        ('blocks_bridged.morfologia.details.qrs_width_ms', 80.0, 120.0, 80.0, 150.0),
-        ('blocks_bridged.morfologia.details.qrs_confidence_adj', 0.6, 0.9, 0.5, 0.9),
+        # -------- GATE (señal válida; ondas f, no P sinusales) --------
+        ("blocks_bridged.sqi.score01", 0.72, 0.96, 0.60, 0.97),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.30, 0.65, 0.20, 0.75),
+        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 1.0, 0.00, 1.8),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.10, 0.28, 0.08, 0.36),
+
+        # -------- ENERGÍA / AMPLITUD (supraventricular controlada) --------
+        ("blocks_bridged.energia.ene01", 0.35, 0.82, 0.28, 0.85),
+        ("blocks_bridged.energia.ene_pct", 0.09, 0.38, 0.07, 0.42),
+        ("blocks_bridged.amplitud.val", 0.18, 1.10, 0.12, 1.25),
+        ("blocks_raw._base_metrics.amp_ptp_mv", 0.40, 2.80, 0.30, 3.20),
+
+        # -------- RITMO (FA con respuesta ventricular LENTA) --------
+        ("blocks_bridged.ritmo.lpm", 42.0, 72.0, 36.0, 82.0),
+        ("blocks_bridged.df_hz.val", 0.70, 1.20, 0.55, 1.45),
+
+        # -------- IRREGULARIDAD (FIRMA ABSOLUTA DE FA) --------
+        ("blocks_bridged.ritmo.rr_cv", 0.20, 0.40, 0.15, 0.50),
+        ("blocks_bridged.ritmo.rr_cond_entropy_01", 0.50, 0.85, 0.40, 0.92),
+
+        # Mezcla RR cortos/largos típica (no “ectopia frecuente”)
+        ("blocks_bridged.twave.metrics.rr_short_frac", 0.05, 0.22, 0.04, 0.28),
+
+        # -------- ORGANIZACIÓN (BAJA por caos auricular) --------
+        ("blocks_bridged.organizacion.details.org01", 0.18, 0.52, 0.12, 0.62),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence", 0.12, 0.48, 0.10, 0.58),
+        ("blocks_bridged.organizacion.details.morph_consistency_01", 0.50, 0.85, 0.40, 0.90),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.45, 0.82, 0.35, 0.88),
+
+        # -------- MORFOLOGÍA (QRS estrecho supraventricular) --------
+        ("blocks_bridged.morfologia.details.qrs_width_ms", 75.0, 115.0, 70.0, 130.0),
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.65, 0.92, 0.55, 0.95),
     ],
 }
 

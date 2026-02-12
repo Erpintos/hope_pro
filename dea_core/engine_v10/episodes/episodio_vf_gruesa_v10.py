@@ -11,46 +11,38 @@ CFG: Dict[str, Any] = {
     "policy": "ALLOW_SHOCK",
     # (path, central_lo, central_hi, tol_lo, tol_hi)
     "vars": [
-        # -------- GATE --------
-        ("blocks_bridged.sqi.score01", 0.35, 0.85, 0.25, 0.85),
-        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.25, 0.75, 0.15, 0.75),
-        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 0.020, 0.00, 0.050),
-        ("blocks_raw._base_metrics.sqi.spectral_flatness", 0.12, 0.45, 0.12, 0.60),
+        # ---------------- GATE (4) ----------------
+        ("blocks_bridged.sqi.score01",                         0.35, 0.85, 0.25, 0.85),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio",           0.25, 0.75, 0.15, 0.75),
+        ("blocks_raw._base_metrics.sqi.clipping_pct",          0.00, 2.0, 0.00, 5.0),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness",   0.12, 0.45, 0.12, 0.58),  # ruta corregida
 
-        # -------- ENE --------
-        ("blocks_bridged.energia.ene01", 0.45, 0.90, 0.30, 0.90),
-        ("blocks_bridged.energia.ene_pct", 0.10, 0.35, 0.05, 0.35),
+        # ---------------- ENE (2) ----------------
+        ("blocks_bridged.energia.ene01",                       0.43, 0.90, 0.28, 0.90),
+        ("blocks_bridged.energia.ene_pct",                     0.09, 0.35, 0.045, 0.35),
 
-        # -------- AMP --------
-        ("blocks_bridged.amplitud.val", 0.25, 1.20, 0.15, 1.20),
-        ("blocks_raw._base_metrics.amp_ptp_mv", 0.60, 3.50, 0.40, 3.50),
+        # ---------------- AMP (2) ----------------
+        ("blocks_bridged.amplitud.val",                        0.23, 1.20, 0.14, 1.20),
+        ("blocks_raw._base_metrics.amp_ptp_mv",                0.55, 3.50, 0.38, 3.50),
 
-        # -------- RR / FREQ --------
-        ("blocks_bridged.df_hz.val", 3.00, 8.00, 3.00, 10.0),
-        ("blocks_bridged.twave.metrics.rr_short_frac", 0.15, 0.60, 0.15, 0.75),
-        ("blocks_bridged.ritmo.rr_cv", 0.00, math.inf, 0.00, math.inf),
-        ("blocks_bridged.ritmo.rr_cond_entropy_01", 0.00, math.inf, 0.00, math.inf),
+        # ---------------- RR (5) ----------------
+        ("blocks_bridged.ritmo.lpm",                           150.0, 360.0, 120.0, 420.0),
+        ("blocks_bridged.df_hz.val",                           3.00, 8.00, 3.00, 10.0),
+        ("blocks_bridged.ritmo.rr_cv",                         0.12, 0.55, 0.08, 0.70),
+        ("blocks_bridged.ritmo.rr_cond_entropy_01",            0.25, 0.80, 0.18, 0.90),
+        ("blocks_bridged.twave.metrics.rr_short_frac",         0.15, 0.60, 0.15, 0.75),
 
-        # -------- ORG --------
-        ("blocks_bridged.organizacion.details.org01", 0.05, 0.35, 0.00, 0.35),
-        (
-            "blocks_bridged.organizacion.details.spectral.score_spec_coherence",
-            0.10, 0.45, 0.10, 0.60,
-        ),
-        (
-            "blocks_bridged.organizacion.details.morph_consistency_01",
-            0.05, 0.40, 0.05, 0.55,
-        ),
-        (
-            "blocks_bridged.organizacion.details.clusters.cluster_fracs__max",
-            0.20, 0.55, 0.20, 0.65,
-        ),
+        # ---------------- ORG (4) ----------------
+        ("blocks_bridged.organizacion.details.org01",          0.05, 0.33, 0.00, 0.33),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence",  0.10, 0.43, 0.10, 0.58),
+        ("blocks_bridged.organizacion.details.morph_consistency_01",  0.05, 0.38, 0.05, 0.52),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.20, 0.52, 0.20, 0.62),
 
-        # -------- MORFO --------
-        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.05, 0.45, 0.05, 0.55),
+        # ---------------- MORFO (2) ----------------
+        ("blocks_bridged.morfologia.details.qrs_width_ms",      0.0,  140.0, 0.0,  180.0),
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj",  0.05, 0.45, 0.05, 0.55),
     ],
 }
-
 
 def evaluate_vf_gruesa_v10(
     blocks_raw: Dict[str, Any],

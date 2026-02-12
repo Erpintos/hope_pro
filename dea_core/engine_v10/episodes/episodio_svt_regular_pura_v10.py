@@ -9,28 +9,43 @@ EP_NAME = 'SVT_REGULAR_PURE'
 CFG: Dict[str, Any] = {
     "policy": 'VETO_SHOCK',
     "vars": [
-        ('blocks_bridged.sqi.score01', 0.7, 0.98, 0.55, 0.98),
-        ('blocks_raw._base_metrics.sqi.p_ecg_ratio', 0.6, 0.95, 0.45, 0.95),
-        ('blocks_raw._base_metrics.sqi.clipping_pct', 0.0, 0.01, 0.0, 0.025),
-        ('blocks_raw._base_metrics.df_hz.spectral_flatness', 0.06, 0.22, 0.06, 0.35),
-        ('blocks_bridged.energia.ene01', 0.45, 0.85, 0.3, 0.85),
-        ('blocks_bridged.energia.ene_pct', 0.12, 0.4, 0.08, 0.4),
-        ('blocks_bridged.amplitud.val', 0.2, 1.2, 0.12, 1.2),
-        ('blocks_raw._base_metrics.amp_ptp_mv', 0.4, 2.8, 0.4, 3.5),
-        ('blocks_bridged.ritmo.lpm', 150.0, 220.0, 130.0, 240.0),
-        ('blocks_bridged.df_hz.val', 2.5, 3.7, 2.5, 4.2),
-        ('blocks_bridged.organizacion.details.rr_cv', 0.0, 0.05, 0.0, 0.08),
-        ('blocks_bridged.organizacion.details.rr_cond_entropy_01', 0.02, 0.15, 0.02, 0.25),
-        ('blocks_bridged.twave.metrics.rr_short_frac', 0.0, 0.08, 0.0, 0.15),
-        ('blocks_bridged.organizacion.details.org01', 0.8, 0.98, 0.6, 0.98),
-        ('blocks_bridged.organizacion.details.spectral.score_spec_coherence', 0.75, 0.98, 0.6, 0.98),
-        ('blocks_bridged.organizacion.details.morph_consistency_01', 0.7, 0.95, 0.5, 0.95),
-        ('blocks_bridged.organizacion.details.clusters.cluster_fracs__max', 0.7, 0.95, 0.5, 0.95),
-        ('blocks_bridged.morfologia.details.qrs_width_ms', 80.0, 110.0, 80.0, 130.0),
-        ('blocks_bridged.morfologia.details.qrs_confidence_adj', 0.65, 0.95, 0.45, 0.95),
+        # -------- GATE / CALIDAD (4 Hits) --------
+        # Exigencia de limpieza máxima para validar el metrónomo biológico
+        ("blocks_bridged.sqi.score01",                 0.75, 0.96, 0.60, 0.98),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio",   0.55, 0.90, 0.40, 0.95),
+        ("blocks_raw._base_metrics.sqi.clipping_pct",  0.00, 0.8, 0.00, 2.0),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness",  0.07, 0.25, 0.05, 0.35),
+
+        # -------- ENERGÍA — Ritmo Perfundido (2 Hits) --------
+        ("blocks_bridged.energia.ene01",               0.50, 0.88, 0.38, 0.92),
+        ("blocks_bridged.energia.ene_pct",             0.14, 0.40, 0.10, 0.45),
+
+        # -------- AMPLITUD (2 Hits) --------
+        ("blocks_bridged.amplitud.val",                0.25, 1.15, 0.15, 1.30),
+        ("blocks_raw._base_metrics.amp_ptp_mv",        0.45, 3.00, 0.35, 3.80),
+
+        # -------- RR / DINÁMICA — METRÓNOMO ABSOLUTO (5 Hits) --------
+        # SVT rápida y perfectamente regular (reentrada pura)
+        ("blocks_bridged.ritmo.lpm",                  140.0, 220.0, 120.0, 240.0),
+        ("blocks_bridged.df_hz.val",                   2.33, 3.67, 2.00, 4.00),
+
+        # Ultra-regularidad extrema (separa de RSA y VT organizada)
+        ("blocks_bridged.ritmo.rr_cv",               0.01, 0.05, 0.00, 0.10),
+        ("blocks_bridged.ritmo.rr_cond_entropy_01",  0.05, 0.20, 0.03, 0.30),
+        ("blocks_bridged.twave.metrics.rr_short_frac",              0.00, 0.10, 0.00, 0.18),
+
+        # -------- ORGANIZACIÓN — PUREZA MÁXIMA (4 Hits) --------
+        ("blocks_bridged.organizacion.details.org01",                       0.80, 0.97, 0.65, 0.98),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence",  0.78, 0.97, 0.65, 0.98),
+        ("blocks_bridged.organizacion.details.morph_consistency_01",        0.75, 0.96, 0.60, 0.97),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max",  0.75, 0.96, 0.60, 0.97),
+
+        # -------- MORFOLOGÍA — MURO SVT ESTRECHO (2 Hits) --------
+        # Si se ensancha → deja de ser “pura”
+        ("blocks_bridged.morfologia.details.qrs_width_ms",   80.0, 110.0, 75.0, 125.0),
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj",  0.75, 0.96, 0.60, 0.97),
     ],
 }
-
 
 def evaluate_svt_regular_pure_v10(
     blocks_raw: Dict[str, Any],

@@ -9,25 +9,42 @@ CFG: Dict[str, Any] = {
     "policy": "VETO_SHOCK",
     # (path, central_lo, central_hi, tol_lo, tol_hi)
     "vars": [
-        ("blocks_bridged.sqi.score01", 0.4, 0.9, 0.3, 0.9),
-    ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.1, 0.5, 0.05, 0.5),
-    ("blocks_raw._base_metrics.sqi.clipping_pct", 0.0, 0.005, 0.0, 0.015),
-    ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.25, 0.7, 0.25, 0.85),
-    ("blocks_bridged.energia.ene01", 0.03, 0.15, 0.02, 0.15),
-    ("blocks_bridged.energia.ene_pct", 0.01, 0.08, 0.005, 0.08),
-    ("blocks_bridged.amplitud.val", 0.01, 0.08, 0.005, 0.08),
-    ("blocks_raw._base_metrics.amp_ptp_mv", 0.02, 0.2, 0.015, 0.2),
-    ("blocks_bridged.ritmo.lpm", 0.0, 20.0, 0.0, 30.0),
-    ("blocks_bridged.df_hz.val", 0.1, 1.2, 0.1, 1.8),
-    ("blocks_bridged.twave.metrics.rr_short_frac", 0.2, 0.7, 0.2, 0.85),
-    ("blocks_bridged.organizacion.details.org01", 0.0, 0.2, 0.0, 0.2),
-    ("blocks_bridged.organizacion.details.spectral.score_spec_coherence", 0.05, 0.3, 0.05, 0.45),
-    ("blocks_bridged.organizacion.details.morph_consistency_01", 0.0, 0.25, 0.0, 0.4),
-    ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.1, 0.4, 0.1, 0.55),
-    ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.0, 0.2, 0.0, 0.3),
+        # -------- GATE --------
+        ("blocks_bridged.sqi.score01",                         0.40, 0.85, 0.30, 0.90),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio",           0.45, 0.85, 0.35, 0.90),
+        ("blocks_raw._base_metrics.sqi.clipping_pct",          0.00, 2.0, 0.00, 4.0),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness",   0.10, 0.45, 0.08, 0.60),
+
+        # -------- ENE --------
+        ("blocks_bridged.energia.ene01",                       0.00, 0.25, 0.00, 0.35),
+        ("blocks_bridged.energia.ene_pct",                     0.00, 0.12, 0.00, 0.20),
+
+        # -------- AMP --------
+        ("blocks_bridged.amplitud.val",                        0.00, 0.35, 0.00, 0.55),
+        ("blocks_raw._base_metrics.amp_ptp_mv",                0.05, 0.60, 0.03, 0.90),
+
+        # -------- RR --------
+        ("blocks_bridged.ritmo.lpm",                           5.0, 45.0, 0.0, 65.0),
+        ("blocks_bridged.df_hz.val",                           0.05, 0.75, 0.03, 1.10),
+        # PEA terminal: RR muy errático / poco fiable
+        ("blocks_bridged.ritmo.rr_cv",                         0.35, 1.00, 0.25, 1.20),
+        ("blocks_bridged.ritmo.rr_cond_entropy_01",            0.45, 1.00, 0.35, 1.20),
+        # pocos “RR cortos” dominantes (no es VF)
+        ("blocks_bridged.twave.metrics.rr_short_frac",         0.00, 0.25, 0.00, 0.40),
+
+        # -------- ORG --------
+        ("blocks_bridged.organizacion.details.org01",          0.00, 0.35, 0.00, 0.50),
+        # coherencia baja (si fuese alta, sería más “tonal” tipo flutter/VT)
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence",  0.05, 0.45, 0.03, 0.60),
+        ("blocks_bridged.organizacion.details.morph_consistency_01",  0.00, 0.35, 0.00, 0.50),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max",  0.10, 0.50, 0.05, 0.60),
+
+        # -------- MORFO --------
+        # ancho poco estable en terminal: lo dejamos muy permisivo pero acotado (no infinito)
+        ("blocks_bridged.morfologia.details.qrs_width_ms",      -1.0, 300.0, -1.0, 400.0),
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.00, 0.55, 0.00, 0.70),
     ],
 }
-
 
 def evaluate_agonico_pea_terminal_v10(
     blocks_raw: Dict[str, Any],

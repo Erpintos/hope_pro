@@ -9,37 +9,47 @@ EP_NAME = "AIVR_FUSION_CAPTURE"
 CFG: Dict[str, Any] = {
     "policy": "VETO_SHOCK",
     # (path, central_lo, central_hi, tol_lo, tol_hi)
-    "vars": [
+    "vars":[
         # -------- GATE / CALIDAD --------
-        ("blocks_bridged.sqi.score01", 0.60, 0.95, 0.45, 0.95),
-        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.45, 0.85, 0.35, 0.85),
-        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 0.010, 0.00, 0.025),
-        ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.10, 0.30, 0.10, 0.45),
+        # Señal suficientemente buena para ver QRS, pero no "limpia perfecta"
+        ("blocks_bridged.sqi.score01", 0.60, 0.95, 0.45, 0.96),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.50, 0.88, 0.40, 0.90),
+        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 1.0, 0.00, 2.5),
+        # Flatness baja–media: ritmo estructurado, no caótico
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.08, 0.28, 0.07, 0.38),
 
         # -------- ENERGÍA --------
-        ("blocks_bridged.energia.ene01", 0.35, 0.75, 0.25, 0.75),
-        ("blocks_bridged.energia.ene_pct", 0.10, 0.35, 0.07, 0.35),
+        # Energía media: mayor que escape, menor que VT
+        ("blocks_bridged.energia.ene01", 0.30, 0.70, 0.22, 0.78),
+        ("blocks_bridged.energia.ene_pct", 0.10, 0.38, 0.07, 0.45),
 
         # -------- AMPLITUD --------
-        ("blocks_bridged.amplitud.val", 0.25, 1.50, 0.20, 1.80),
+        # Visible, ventricular, pero no enorme
+        ("blocks_bridged.amplitud.val", 0.25, 1.50, 0.20, 1.90),
         ("blocks_raw._base_metrics.amp_ptp_mv", 0.60, 3.50, 0.50, 4.20),
 
-        # -------- RR / FRECUENCIA --------
-        ("blocks_bridged.ritmo.lpm", 30.0, 80.0, 25.0, 100.0),
-        ("blocks_bridged.df_hz.val", 0.5, 1.3, 0.4, 1.7),
-        ("blocks_bridged.organizacion.details.rr_cv", 0.03, 0.12, 0.03, 0.20),
-        ("blocks_bridged.organizacion.details.rr_cond_entropy_01", 0.10, 0.35, 0.10, 0.50),
-        ("blocks_bridged.twave.metrics.rr_short_frac", 0.05, 0.20, 0.05, 0.30),
+        # -------- RITMO (AIVR típico) --------
+        # Zona clásica: más lento que VT, más rápido que escape
+        ("blocks_bridged.ritmo.lpm", 40.0, 95.0, 30.0, 110.0),
+        ("blocks_bridged.df_hz.val", 0.65, 1.65, 0.50, 1.85),
+
+        # -------- REGULARIDAD --------
+        # Regular, pero con fusión/captura (no perfecto)
+        ("blocks_bridged.organizacion.details.rr_cv", 0.03, 0.14, 0.02, 0.22),
+        ("blocks_bridged.organizacion.details.rr_cond_entropy_01", 0.10, 0.40, 0.08, 0.55),
+        ("blocks_bridged.twave.metrics.rr_short_frac", 0.05, 0.22, 0.03, 0.32),
 
         # -------- ORGANIZACIÓN --------
-        ("blocks_bridged.organizacion.details.org01", 0.45, 0.75, 0.30, 0.75),
-        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence", 0.40, 0.75, 0.30, 0.75),
-        ("blocks_bridged.organizacion.details.morph_consistency_01", 0.35, 0.65, 0.25, 0.70),
-        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.40, 0.70, 0.30, 0.75),
+        # Moderada–alta, pero nunca “perfecta” como flutter
+        ("blocks_bridged.organizacion.details.org01", 0.40, 0.75, 0.30, 0.85),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence", 0.35, 0.75, 0.30, 0.85),
+        ("blocks_bridged.organizacion.details.morph_consistency_01", 0.35, 0.70, 0.28, 0.80),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.35, 0.75, 0.30, 0.85),
 
         # -------- MORFOLOGÍA --------
-        ("blocks_bridged.morfologia.details.qrs_width_ms", 140.0, 220.0, 120.0, 240.0),
-        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.55, 0.90, 0.40, 0.90),
+        # Ventricular ancho, pero no extremo (anti-VT rápida)
+        ("blocks_bridged.morfologia.details.qrs_width_ms", 140.0, 230.0, 120.0, 250.0),
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.55, 0.90, 0.45, 0.94),
     ],
 }
 

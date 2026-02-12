@@ -8,30 +8,45 @@ from .episode_utils_v10 import get_path, in_range
 EP_NAME = 'MARCAPASOS_CAPTURA_EFECTIVA'
 
 CFG: Dict[str, Any] = {
-    "policy": 'VETO_SHOCK',
+"policy": 'VETO_SHOCK',
     # (path, central_lo, central_hi, tol_lo, tol_hi)
     "vars": [
-        ('blocks_bridged.sqi.score01', 0.55, 0.95, 0.4, 0.95),
-        ('blocks_raw._base_metrics.sqi.p_ecg_ratio', 0.45, 0.9, 0.3, 0.9),
-        ('blocks_raw._base_metrics.sqi.clipping_pct', 0, 0.01, 0, 0.025),
-        ('blocks_raw._base_metrics.df_hz.spectral_flatness', 0.1, 0.35, 0.1, 0.5),
-        ('blocks_bridged.energia.ene01', 0.45, 0.85, 0.3, 0.85),
-        ('blocks_bridged.energia.ene_pct', 0.1, 0.4, 0.06, 0.4),
-        ('blocks_bridged.amplitud.val', 0.25, 1.5, 0.15, 1.5),
-        ('blocks_raw._base_metrics.amp_ptp_mv', 0.5, 4, 0.3, 4),
-        ('blocks_bridged.ritmo.lpm', 50, 120, 40, 140),
-        ('blocks_bridged.organizacion.details.rr_cv', 0, 0.05, 0, 0.1),
-        ('blocks_bridged.organizacion.details.rr_cond_entropy_01', 0.02, 0.15, 0.02, 0.3),
-        ('blocks_bridged.twave.metrics.rr_short_frac', 0, 0.05, 0, 0.1),
-        ('blocks_bridged.organizacion.details.org01', 0.75, 0.98, 0.55, 0.98),
-        ('blocks_bridged.organizacion.details.spectral.score_spec_coherence', 0.7, 0.98, 0.55, 0.98),
-        ('blocks_bridged.organizacion.details.morph_consistency_01', 0.75, 0.98, 0.6, 0.98),
-        ('blocks_bridged.organizacion.details.clusters.cluster_fracs__max', 0.75, 0.98, 0.6, 0.98),
-        ('blocks_bridged.morfologia.details.qrs_width_ms', 140, 220, 140, 240),
-        ('blocks_bridged.morfologia.details.qrs_confidence_adj', 0.65, 0.95, 0.45, 0.95),
+        # -------- GATE / CALIDAD (integridad para espiga + captura) --------
+        ("blocks_bridged.sqi.score01", 0.65, 0.93, 0.40, 0.95),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.50, 0.88, 0.30, 0.90),
+        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 1.5, 0.00, 3.0),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.10, 0.30, 0.08, 0.45),
+
+        # -------- ENERGÍA (captura ventricular efectiva) --------
+        ("blocks_bridged.energia.ene01", 0.45, 0.85, 0.30, 0.88),
+        ("blocks_bridged.energia.ene_pct", 0.12, 0.38, 0.06, 0.42),
+
+        # -------- AMPLITUD (QRS paced visible, sin extremos irreales) --------
+        ("blocks_bridged.amplitud.val", 0.25, 1.45, 0.15, 1.50),
+        ("blocks_raw._base_metrics.amp_ptp_mv", 0.60, 3.80, 0.30, 4.20),
+
+        # -------- RR / DINÁMICA (DOMICILIO: pacing 62–88 LPM metronómico) --------
+        ("blocks_bridged.ritmo.lpm", 62.0, 88.0, 40.0, 120.0),
+        # 62–88 LPM ≈ 1.03–1.47 Hz (con margen de medición)
+        ("blocks_bridged.df_hz.val", 1.03, 1.50, 0.70, 1.90),
+        # Firma de regularidad electrónica (reduce solape biológico)
+        ("blocks_bridged.ritmo.rr_cv", 0.01, 0.05, 0.00, 0.10),
+        # Secuencia RR casi determinística
+        ("blocks_bridged.ritmo.rr_cond_entropy_01", 0.02, 0.15, 0.02, 0.30),
+        # Posible fusión / captura intermitente
+        ("blocks_bridged.twave.metrics.rr_short_frac", 0.00, 0.05, 0.00, 0.10),
+
+        # -------- ORGANIZACIÓN (monomorfismo forzado por el dispositivo) --------
+        ("blocks_bridged.organizacion.details.org01", 0.75, 0.98, 0.55, 0.98),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence", 0.70, 0.98, 0.55, 0.98),
+        ("blocks_bridged.organizacion.details.morph_consistency_01", 0.75, 0.98, 0.60, 0.98),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.75, 0.98, 0.60, 0.98),
+
+        # -------- MORFOLOGÍA (QRS paced ventricular típico) --------
+        ("blocks_bridged.morfologia.details.qrs_width_ms", 142.0, 208.0, 120.0, 240.0),
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.65, 0.95, 0.45, 0.95),
     ],
 }
-
 
 def evaluate_marcapasos_captura_v10(
     blocks_raw: Dict[str, Any],

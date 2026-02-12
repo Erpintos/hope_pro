@@ -8,44 +8,65 @@ from .episode_utils_v10 import get_path, in_range
 EP_NAME = "NSVT_SHORT_RUNS"
 
 CFG: Dict[str, Any] = {
-    "policy": "VETO_SHOCK",
+"policy": "VETO_SHOCK",
     # (path, central_lo, central_hi, tol_lo, tol_hi)
     "vars": [
-        # -------- GATE --------
-        ("blocks_bridged.sqi.score01", 0.60, 0.92, 0.45, 0.92),
-        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.45, 0.85, 0.35, 0.85),
-        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 0.020, 0.00, 0.040),
-        ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.08, 0.30, 0.08, 0.40),
+        # =========================================================
+        # GATE / CALIDAD — Higiene fisiológica
+        # Señal suficientemente limpia para confiar en la morfología
+        # =========================================================
+        ('blocks_bridged.sqi.score01',                 0.68, 0.93, 0.48, 0.96),
+        ('blocks_raw._base_metrics.sqi.p_ecg_ratio',   0.48, 0.86, 0.38, 0.90),
+        ('blocks_raw._base_metrics.sqi.clipping_pct',  0.00, 1.5, 0.00, 3.5),
+        ('blocks_raw._base_metrics.df_hz.spectral_flatness',  0.08, 0.30, 0.08, 0.42),
 
-        # -------- ENE --------
-        ("blocks_bridged.energia.ene01", 0.35, 0.90, 0.25, 0.90),
-        ("blocks_bridged.energia.ene_pct", 0.08, 0.35, 0.06, 0.35),
+        # =========================================================
+        # ENERGÍA — Racha taquicárdica corta
+        # Energía media-alta con caída en entrada/salida
+        # =========================================================
+        ('blocks_bridged.energia.ene01',               0.40, 0.90, 0.28, 0.95),
+        ('blocks_bridged.energia.ene_pct',             0.10, 0.38, 0.07, 0.45),
 
-        # -------- AMP --------
-        ("blocks_bridged.amplitud.val", 0.18, 1.50, 0.12, 1.50),
-        ("blocks_raw._base_metrics.amp_ptp_mv", 0.40, 4.20, 0.40, 5.50),
+        # =========================================================
+        # AMPLITUD — Ectopia ventricular plausible
+        # =========================================================
+        ('blocks_bridged.amplitud.val',                0.20, 1.50, 0.14, 1.80),
+        ('blocks_raw._base_metrics.amp_ptp_mv',        0.50, 4.20, 0.40, 5.80),
 
-        # -------- RR/FREC (firma de salva) --------
-        ("blocks_bridged.ritmo.lpm", 140.0, 220.0, 120.0, 240.0),
-        ("blocks_bridged.df_hz.val", 2.3, 3.7, 2.0, 4.2),
+        # =========================================================
+        # RITMO / FRECUENCIA — Firma NSVT corta
+        # 150–220 lpm  <=>  2.53–3.67 Hz (coherencia matemática)
+        # =========================================================
+        ('blocks_bridged.ritmo.lpm',                 152.0, 218.0, 120.0, 240.0),
+        ('blocks_bridged.df_hz.val',                   2.53, 3.67, 2.00, 4.00),
 
-        # Métricas mixtas
-        ("blocks_bridged.organizacion.details.rr_cv", 0.05, 0.22, 0.05, 0.30),
-        ("blocks_bridged.organizacion.details.rr_cond_entropy_01", 0.15, 0.55, 0.15, 0.65),
-        ("blocks_bridged.twave.metrics.rr_short_frac", 0.06, 0.30, 0.06, 0.40),
+        # =========================================================
+        # REGULARIDAD — Firma dinámica de salva
+        # Irregularidad moderada por inicio/fin de racha
+        # =========================================================
+        ('blocks_bridged.ritmo.rr_cv',  0.06, 0.20, 0.05, 0.30),
+        # valores intermedios por mezcla de ritmos (transición)
+        ('blocks_bridged.ritmo.rr_cond_entropy_01',  0.18, 0.52, 0.15, 0.65),
+        # presentes en salvas de TV
+        ('blocks_bridged.twave.metrics.rr_short_frac', 0.08, 0.28, 0.06, 0.40),
 
-        # -------- ORG (mixto por transición) --------
-        ("blocks_bridged.organizacion.details.org01", 0.35, 0.85, 0.25, 0.90),
-        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence", 0.35, 0.85, 0.25, 0.92),
-        ("blocks_bridged.organizacion.details.morph_consistency_01", 0.35, 0.90, 0.25, 0.92),
-        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.45, 0.85, 0.35, 0.90),
+        # =========================================================
+        # ORGANIZACIÓN — Intermedia (no TV sostenida)
+        # =========================================================
+        ('blocks_bridged.organizacion.details.org01',  0.40, 0.82, 0.30, 0.90),
+        ('blocks_bridged.organizacion.details.spectral.score_spec_coherence',  0.40, 0.82, 0.30, 0.92),
+        ('blocks_bridged.organizacion.details.morph_consistency_01',  0.40, 0.90, 0.30, 0.92),
+        ('blocks_bridged.organizacion.details.clusters.cluster_fracs__max',  0.48, 0.85, 0.35, 0.92),
 
-        # -------- MORFO (VT durante salva) --------
-        ("blocks_bridged.morfologia.details.qrs_width_ms", 130.0, 240.0, 120.0, 260.0),
-        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.45, 0.85, 0.35, 0.85),
+        # =========================================================
+        # MORFOLOGÍA — Muro ventricular reforzado
+        # Evita SVT aberrante leve (110–120 ms)
+        # =========================================================
+        ('blocks_bridged.morfologia.details.qrs_width_ms',  132.0, 235.0, 120.0, 260.0),
+        # QRS de TV suelen ser detectables pero no perfectos en salvas cortas
+        ('blocks_bridged.morfologia.details.qrs_confidence_adj',  0.50, 0.86, 0.40, 0.90),
     ],
 }
-
 
 def evaluate_nsvt_short_runs_v10(
     blocks_raw: Dict[str, Any],

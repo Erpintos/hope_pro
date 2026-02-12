@@ -8,31 +8,43 @@ from .episode_utils_v10 import get_path, in_range
 EP_NAME = 'ISOLATED_ECTOPY_PAC_PVC'
 
 CFG: Dict[str, Any] = {
-    "policy": 'VETO_SHOCK',
-    # (path, central_lo, central_hi, tol_lo, tol_hi)
-    "vars": [
-        ('blocks_bridged.sqi.score01', 0.75, 0.95, 0.6, 0.95),
-        ('blocks_raw._base_metrics.sqi.p_ecg_ratio', 0.6, 0.92, 0.5, 0.92),
-        ('blocks_raw._base_metrics.sqi.clipping_pct', 0, 0.008, 0, 0.015),
-        ('blocks_raw._base_metrics.df_hz.spectral_flatness', 0.06, 0.2, 0.06, 0.28),
-        ('blocks_bridged.energia.ene01', 0.45, 0.85, 0.35, 0.85),
-        ('blocks_bridged.energia.ene_pct', 0.12, 0.4, 0.08, 0.4),
-        ('blocks_bridged.amplitud.val', 0.2, 1.2, 0.15, 1.2),
-        ('blocks_raw._base_metrics.amp_ptp_mv', 0.5, 2.8, 0.5, 3.5),
-        ('blocks_bridged.ritmo.lpm', 55, 110, 45, 130),
-        ('blocks_bridged.df_hz.val', 0.9, 1.8, 0.9, 2.2),
-        ('blocks_bridged.organizacion.details.rr_cv', 0.03, 0.12, 0.03, 0.18),
-        ('blocks_bridged.organizacion.details.rr_cond_entropy_01', 0.1, 0.35, 0.1, 0.45),
-        ('blocks_bridged.twave.metrics.rr_short_frac', 0.02, 0.1, 0.02, 0.15),
-        ('blocks_bridged.organizacion.details.org01', 0.6, 0.9, 0.5, 0.9),
-        ('blocks_bridged.organizacion.details.spectral.score_spec_coherence', 0.55, 0.9, 0.45, 0.9),
-        ('blocks_bridged.organizacion.details.morph_consistency_01', 0.65, 0.95, 0.55, 0.95),
-        ('blocks_bridged.organizacion.details.clusters.cluster_fracs__max', 0.65, 0.92, 0.55, 0.92),
-        ('blocks_bridged.morfologia.details.qrs_width_ms', 80, 130, 80, 160),
-        ('blocks_bridged.morfologia.details.qrs_confidence_adj', 0.7, 0.93, 0.6, 0.93),
+"policy": 'VETO_SHOCK',
+# (path, central_lo, central_hi, tol_lo, tol_hi)
+    "vars":[
+        # -------- GATE (señal diagnóstica de alta calidad) --------
+        ("blocks_bridged.sqi.score01", 0.75, 0.96, 0.60, 0.97),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.55, 0.92, 0.45, 0.94),
+        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 0.8, 0.00, 1.6),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness", 0.06, 0.22, 0.05, 0.28),
+
+        # -------- ENERGÍA / AMPLITUD (normal con picos por ectopia) --------
+        ("blocks_bridged.energia.ene01", 0.40, 0.82, 0.30, 0.85),
+        ("blocks_bridged.energia.ene_pct", 0.10, 0.40, 0.08, 0.45),
+        ("blocks_bridged.amplitud.val", 0.18, 1.40, 0.15, 1.60),
+        ("blocks_raw._base_metrics.amp_ptp_mv", 0.50, 3.20, 0.40, 4.00),
+
+        # -------- RITMO (base sinusal, no sostenido) --------
+        ("blocks_bridged.ritmo.lpm", 58.0, 100.0, 48.0, 120.0),
+        ("blocks_bridged.df_hz.val", 0.95, 1.70, 0.85, 2.00),
+
+        # -------- IRREGULARIDAD CLAVE (extrasístoles AISLADAS) --------
+        ("blocks_bridged.ritmo.rr_cv", 0.025, 0.11, 0.02, 0.16),
+        ("blocks_bridged.ritmo.rr_cond_entropy_01", 0.12, 0.40, 0.08, 0.50),
+
+        # Pausas compensatorias (post-PVC): moderado, no dominante
+        ("blocks_bridged.twave.metrics.rr_long_frac", 0.02, 0.12, 0.01, 0.20),
+
+        # -------- ORGANIZACIÓN (alta pero “ensuciada” por mezcla morfológica) --------
+        ("blocks_bridged.organizacion.details.org01", 0.60, 0.88, 0.50, 0.92),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence", 0.55, 0.85, 0.45, 0.90),
+        ("blocks_bridged.organizacion.details.morph_consistency_01", 0.65, 0.90, 0.55, 0.93),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max", 0.60, 0.88, 0.50, 0.92),
+
+        # -------- MORFOLOGÍA (PAC + PVC) --------
+        ("blocks_bridged.morfologia.details.qrs_width_ms", 80.0, 135.0, 70.0, 155.0),
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.65, 0.92, 0.55, 0.94),
     ],
 }
-
 
 def evaluate_extrasistoles_aisladas_v10(
     blocks_raw: Dict[str, Any],

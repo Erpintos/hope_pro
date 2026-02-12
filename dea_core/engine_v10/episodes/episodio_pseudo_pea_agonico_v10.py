@@ -9,28 +9,66 @@ EP_NAME = 'AGONAL_ORGANIZED_RHYTHM_PSEUDO_PEA'
 CFG: Dict[str, Any] = {
     "policy": 'VETO_SHOCK',
     "vars": [
-        ('blocks_bridged.sqi.score01', 0.55, 0.9, 0.4, 0.9),
-        ('blocks_raw._base_metrics.sqi.p_ecg_ratio', 0.35, 0.85, 0.25, 0.85),
-        ('blocks_raw._base_metrics.sqi.clipping_pct', 0.0, 0.015, 0.0, 0.03),
-        ('blocks_raw._base_metrics.df_hz.spectral_flatness', 0.1, 0.35, 0.1, 0.45),
-        ('blocks_bridged.energia.ene01', 0.18, 0.55, 0.12, 0.55),
-        ('blocks_bridged.energia.ene_pct', 0.04, 0.2, 0.025, 0.2),
-        ('blocks_bridged.amplitud.val', 0.08, 0.35, 0.06, 0.35),
-        ('blocks_raw._base_metrics.amp_ptp_mv', 0.15, 0.9, 0.1, 1.2),
-        ('blocks_bridged.ritmo.lpm', 20.0, 60.0, 15.0, 80.0),
-        ('blocks_bridged.df_hz.val', 0.35, 1.0, 0.25, 1.3),
-        ('blocks_bridged.organizacion.details.rr_cv', 0.02, 0.12, 0.02, 0.18),
-        ('blocks_bridged.organizacion.details.rr_cond_entropy_01', 0.1, 0.35, 0.08, 0.45),
-        ('blocks_bridged.twave.metrics.rr_short_frac', 0.05, 0.25, 0.05, 0.35),
-        ('blocks_bridged.organizacion.details.org01', 0.45, 0.8, 0.35, 0.85),
-        ('blocks_bridged.organizacion.details.spectral.score_spec_coherence', 0.35, 0.75, 0.25, 0.85),
-        ('blocks_bridged.organizacion.details.morph_consistency_01', 0.55, 0.9, 0.45, 0.92),
-        ('blocks_bridged.organizacion.details.clusters.cluster_fracs__max', 0.55, 0.9, 0.45, 0.92),
-        ('blocks_bridged.morfologia.details.qrs_width_ms', 90.0, 180.0, 90.0, 210.0),
-        ('blocks_bridged.morfologia.details.qrs_confidence_adj', 0.4, 0.75, 0.3, 0.75),
+        # =========================================================
+        # GATE / CALIDAD — Señal agónica legible
+        # =========================================================
+        ('blocks_bridged.sqi.score01',                 0.582, 0.91, 0.40, 0.93),
+        ('blocks_raw._base_metrics.sqi.p_ecg_ratio',   0.38, 0.86, 0.25, 0.88),
+        ('blocks_raw._base_metrics.sqi.clipping_pct',  0.00, 1.4, 0.00, 3.2),
+        # Señal organizada pero plana por hipoperfusión
+        ('blocks_raw._base_metrics.df_hz.spectral_flatness',  0.11, 0.36, 0.09, 0.47),
+
+        # =========================================================
+        # ENERGÍA — Zona crítica de colapso
+        # =========================================================
+        # Más que PEA pura, insuficiente para perfusión efectiva
+        ('blocks_bridged.energia.ene01',               0.172, 0.54, 0.11, 0.58),
+        ('blocks_bridged.energia.ene_pct',             0.038, 0.195, 0.022, 0.225),
+
+        # =========================================================
+        # AMPLITUD — Microvoltaje agónico
+        # =========================================================
+        ('blocks_bridged.amplitud.val',                0.078, 0.355, 0.058, 0.385),
+        ('blocks_raw._base_metrics.amp_ptp_mv',        0.145, 0.95, 0.095, 1.25),
+
+        # =========================================================
+        # RR / DINÁMICA — Escape agónico organizado
+        # =========================================================
+        # Pre-paro cardiorrespiratorio
+        ('blocks_bridged.ritmo.lpm',                   22.0, 58.0, 15.0, 85.0),
+
+        # 22–58 lpm ≈ 0.37–0.97 Hz
+        # tol_hi anclado en 80 lpm → 1.33 Hz (sin paraguas)
+        ('blocks_bridged.df_hz.val',                   0.37, 0.97, 0.25, 1.33),
+
+        # Foco agónico aún mantiene cierta regularidad
+        ('blocks_bridged.ritmo.rr_cv',  0.018, 0.118, 0.015, 0.195),
+
+        # Degradación progresiva de la secuencia RR
+        ('blocks_bridged.ritmo.rr_cond_entropy_01',  0.095, 0.355, 0.075, 0.465),
+
+        # Algunos RR cortos pueden aparecer en agonía
+        ('blocks_bridged.twave.metrics.rr_short_frac', 0.048, 0.248, 0.038, 0.368),
+
+        # =========================================================
+        # ORGANIZACIÓN — Ritmo terminal aún estructurado
+        # =========================================================
+        # Todavía “se ve como ritmo”, pero es terminal
+        ('blocks_bridged.organizacion.details.org01',  0.48, 0.82, 0.36, 0.87),
+        ('blocks_bridged.organizacion.details.spectral.score_spec_coherence',  0.38, 0.77, 0.26, 0.87),
+        ('blocks_bridged.organizacion.details.morph_consistency_01',  0.57, 0.91, 0.47, 0.935),
+        ('blocks_bridged.organizacion.details.clusters.cluster_fracs__max',  0.57, 0.91, 0.47, 0.935),
+
+        # =========================================================
+        # MORFOLOGÍA — Escape ventricular terminal
+        # =========================================================
+        # QRS anchos propios de agonía eléctrica
+        ('blocks_bridged.morfologia.details.qrs_width_ms',  92.0, 170.0, 85.0, 220.0),
+
+        # Detección inestable por bajo voltaje
+        ('blocks_bridged.morfologia.details.qrs_confidence_adj',  0.42, 0.76, 0.32, 0.78),
     ],
 }
-
 
 def evaluate_pseudo_pea_agonico_v10(
     blocks_raw: Dict[str, Any],

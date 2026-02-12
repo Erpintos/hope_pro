@@ -11,23 +11,38 @@ CFG: Dict[str, Any] = {
     "policy": 'VETO_SHOCK',
     # (path, central_lo, central_hi, tol_lo, tol_hi)
     "vars": [
-        ('blocks_bridged.sqi.score01', 0.35, 0.85, 0.35, 0.95),
-        ('blocks_raw._base_metrics.sqi.p_ecg_ratio', 0.15, 0.65, 0.15, 0.75),
-        ('blocks_raw._base_metrics.sqi.clipping_pct', 0, 0.015, 0, 0.03),
-        ('blocks_raw._base_metrics.df_hz.spectral_flatness', 0.15, 0.55, 0.15, 0.65),
-        ('blocks_bridged.energia.ene01', 0.15, 0.65, 0.08, 0.65),
-        ('blocks_bridged.energia.ene_pct', 0.04, 0.22, 0.02, 0.22),
-        ('blocks_bridged.amplitud.val', 0.06, 0.4, 0.04, 0.4),
-        ('blocks_raw._base_metrics.amp_ptp_mv', 0.12, 1.2, 0.08, 1.2),
-        ('blocks_bridged.twave.metrics.rr_short_frac', 0.2, 0.7, 0.2, 0.8),
-        ('blocks_bridged.organizacion.details.org01', 0, 0.3, 0, 0.4),
-        ('blocks_bridged.organizacion.details.spectral.score_spec_coherence', 0.1, 0.55, 0.1, 0.7),
-        ('blocks_bridged.organizacion.details.morph_consistency_01', 0, 0.35, 0, 0.45),
-        ('blocks_bridged.organizacion.details.clusters.cluster_fracs__max', 0.15, 0.55, 0.15, 0.65),
-        ('blocks_bridged.morfologia.details.qrs_confidence_adj', 0.02, 0.35, 0, 0.45),
+        # ---------------- GATE (4) ----------------
+        ("blocks_bridged.sqi.score01",                         0.30, 0.80, 0.25, 0.90),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio",           0.10, 0.60, 0.08, 0.70),
+        ("blocks_raw._base_metrics.sqi.clipping_pct",          0.00, 2.0, 0.00, 4.0),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness",   0.20, 0.60, 0.18, 0.70),
+
+        # ---------------- ENE (2) ----------------
+        ("blocks_bridged.energia.ene01",                       0.08, 0.50, 0.04, 0.60),
+        ("blocks_bridged.energia.ene_pct",                     0.025, 0.20, 0.015, 0.25),
+
+        # ---------------- AMP (2) ----------------
+        ("blocks_bridged.amplitud.val",                        0.045, 0.35, 0.025, 0.45),
+        ("blocks_raw._base_metrics.amp_ptp_mv",                0.09,  1.00, 0.05,  1.50),
+
+        # ---------------- RR (5) ----------------
+        ("blocks_bridged.ritmo.lpm",                           0.0,  40.0, 0.0,  60.0),
+        ("blocks_bridged.df_hz.val",                           0.0,  0.67, 0.0,  1.00),
+        ("blocks_bridged.ritmo.rr_cv",                         0.25, 0.75, 0.20, 0.85),
+        ("blocks_bridged.ritmo.rr_cond_entropy_01",            0.35, 1.00, 0.25, 1.00),  # añadido (coherente VF→asistolia)
+        ("blocks_bridged.twave.metrics.rr_short_frac",         0.25, 0.75, 0.20, 0.85),
+
+        # ---------------- ORG (4) ----------------
+        ("blocks_bridged.organizacion.details.org01",          0.00, 0.23, 0.00, 0.33),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence",  0.04, 0.48, 0.02, 0.58),
+        ("blocks_bridged.organizacion.details.morph_consistency_01",           0.00, 0.28, 0.00, 0.38),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max",    0.10, 0.50, 0.05, 0.60),
+
+        # ---------------- MORFO (2) ----------------
+        ("blocks_bridged.morfologia.details.qrs_width_ms",      0.0,  80.0, 0.0,  110.0), # añadido (QRS si aparece, estrecho/indefinido)
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj",0.01, 0.28, 0.00, 0.38),
     ],
 }
-
 
 def evaluate_transicion_vf_asistolia_v10(
     blocks_raw: Dict[str, Any],

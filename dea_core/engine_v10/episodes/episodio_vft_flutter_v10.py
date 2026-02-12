@@ -11,46 +11,40 @@ CFG: Dict[str, Any] = {
     "policy": "ALLOW_SHOCK",
     # (path, central_lo, central_hi, tol_lo, tol_hi)
     "vars": [
-        # -------- GATE --------
-        ("blocks_bridged.sqi.score01", 0.55, 0.90, 0.40, 0.90),
-        ("blocks_raw._base_metrics.sqi.p_ecg_ratio", 0.35, 0.85, 0.20, 0.85),
-        ("blocks_raw._base_metrics.sqi.clipping_pct", 0.00, 0.020, 0.00, 0.050),
-        ("blocks_raw._base_metrics.sqi.spectral_flatness", 0.10, 0.35, 0.10, 0.45),
+        # -------- GATE / CALIDAD (4 Hits) --------
+        ("blocks_bridged.sqi.score01",                         0.55, 0.90, 0.40, 0.90),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio",           0.35, 0.85, 0.20, 0.85),
+        ("blocks_raw._base_metrics.sqi.clipping_pct",          0.00, 2.0, 0.00, 5.0),
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness",   0.10, 0.30, 0.10, 0.42),
 
-        # -------- ENE --------
-        ("blocks_bridged.energia.ene01", 0.50, 0.95, 0.35, 0.95),
-        ("blocks_bridged.energia.ene_pct", 0.10, 0.35, 0.06, 0.35),
+        # -------- ENERGÍA (2 Hits) --------
+        ("blocks_bridged.energia.ene01",                       0.55, 0.90, 0.40, 0.95),
+        ("blocks_bridged.energia.ene_pct",                     0.10, 0.35, 0.06, 0.35),
 
-        # -------- AMP --------
-        ("blocks_bridged.amplitud.val", 0.20, 0.90, 0.12, 0.90),
-        ("blocks_raw._base_metrics.amp_ptp_mv", 0.50, 2.50, 0.50, 3.20),
+        # -------- AMPLITUD (2 Hits) --------
+        ("blocks_bridged.amplitud.val",                        0.20, 0.90, 0.12, 0.90),
+        # micro: tolerancia alta para picos benignos
+        ("blocks_raw._base_metrics.amp_ptp_mv",                0.60, 2.50, 0.50, 3.20),
 
-        # -------- FREQ / RR --------
-        ("blocks_bridged.df_hz.val", 4.50, 8.50, 4.50, 10.0),
-        ("blocks_bridged.twave.metrics.rr_short_frac", 0.15, 0.60, 0.15, 0.75),
-        ("blocks_bridged.ritmo.rr_cv", 0.00, math.inf, 0.00, math.inf),
-        ("blocks_bridged.ritmo.rr_cond_entropy_01", 0.00, math.inf, 0.00, math.inf),
+        # -------- FRECUENCIA / RR (5 Hits) --------
+        # Flutter rápido, organizado, sin invadir VF
+        ("blocks_bridged.ritmo.lpm",                           250.0, 405.0, 240.0, 450.0),
+        ("blocks_bridged.df_hz.val",                           4.20, 6.70, 4.00, 7.50),
+        ("blocks_bridged.twave.metrics.rr_short_frac",         0.15, 0.60, 0.15, 0.75),
+        ("blocks_bridged.ritmo.rr_cv",                         0.0, 0.60, 0.00, 0.90),
+        
+        # -------- ORGANIZACIÓN (4 Hits) --------
+        ("blocks_bridged.organizacion.details.org01",          0.05, 0.30, 0.00, 0.35),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence",  0.45, 0.85, 0.40, 0.90),
+        ("blocks_bridged.organizacion.details.morph_consistency_01",  0.05, 0.35, 0.05, 0.45),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max",  0.20, 0.55, 0.20, 0.65),
 
-        # -------- ORG --------
-        ("blocks_bridged.organizacion.details.org01", 0.05, 0.35, 0.00, 0.35),
-        (
-            "blocks_bridged.organizacion.details.spectral.score_spec_coherence",
-            0.40, 0.90, 0.40, 0.95,
-        ),
-        (
-            "blocks_bridged.organizacion.details.morph_consistency_01",
-            0.05, 0.35, 0.05, 0.45,
-        ),
-        (
-            "blocks_bridged.organizacion.details.clusters.cluster_fracs__max",
-            0.20, 0.55, 0.20, 0.65,
-        ),
-
-        # -------- MORFO --------
+        # -------- MORFOLOGÍA (2 Hits) --------
         ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.05, 0.40, 0.05, 0.50),
+        # micro: ampliar tolerancia para evitar cortes por medida inestable
+        ("blocks_bridged.morfologia.details.qrs_width_ms",      -1.0, 250.0, -1.0, 300.0),
     ],
 }
-
 
 def evaluate_vft_flutter_v10(
     blocks_raw: Dict[str, Any],

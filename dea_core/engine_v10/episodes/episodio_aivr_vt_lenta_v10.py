@@ -10,29 +10,47 @@ EP_NAME = 'AIVR_OR_SLOW_VT'
 CFG: Dict[str, Any] = {
     "policy": 'VETO_SHOCK',
     # (path, central_lo, central_hi, tol_lo, tol_hi)
-    "vars": [
-        ('blocks_bridged.sqi.score01', 0.7, 0.95, 0.55, 0.95),
-        ('blocks_raw._base_metrics.sqi.p_ecg_ratio', 0.55, 0.9, 0.45, 0.9),
-        ('blocks_raw._base_metrics.sqi.clipping_pct', 0, 0.012, 0, 0.025),
-        ('blocks_raw._base_metrics.df_hz.spectral_flatness', 0.06, 0.22, 0.06, 0.28),
-        ('blocks_bridged.energia.ene01', 0.45, 0.9, 0.35, 0.9),
-        ('blocks_bridged.energia.ene_pct', 0.12, 0.45, 0.08, 0.45),
-        ('blocks_bridged.amplitud.val', 0.2, 1.5, 0.15, 1.5),
-        ('blocks_raw._base_metrics.amp_ptp_mv', 0.5, 3.5, 0.5, 4.5),
-        ('blocks_bridged.ritmo.lpm', 60, 110, 50, 130),
-        ('blocks_bridged.df_hz.val', 1, 1.8, 1, 2.2),
-        ('blocks_bridged.organizacion.details.rr_cv', 0.01, 0.08, 0.01, 0.12),
-        ('blocks_bridged.organizacion.details.rr_cond_entropy_01', 0.05, 0.25, 0.05, 0.35),
-        ('blocks_bridged.twave.metrics.rr_short_frac', 0.01, 0.1, 0.01, 0.15),
-        ('blocks_bridged.organizacion.details.org01', 0.65, 0.92, 0.55, 0.92),
-        ('blocks_bridged.organizacion.details.spectral.score_spec_coherence', 0.6, 0.92, 0.5, 0.92),
-        ('blocks_bridged.organizacion.details.morph_consistency_01', 0.6, 0.95, 0.5, 0.95),
-        ('blocks_bridged.organizacion.details.clusters.cluster_fracs__max', 0.6, 0.92, 0.5, 0.92),
-        ('blocks_bridged.morfologia.details.qrs_width_ms', 130, 220, 130, 240),
-        ('blocks_bridged.morfologia.details.qrs_confidence_adj', 0.6, 0.92, 0.5, 0.92),
+    "vars":[
+        # -------- GATE --------
+        ("blocks_bridged.sqi.score01",                         0.55, 0.95, 0.40, 0.98),
+        ("blocks_raw._base_metrics.sqi.p_ecg_ratio",           0.20, 0.70, 0.10, 0.80),
+        ("blocks_raw._base_metrics.sqi.clipping_pct",          0.00, 1.5, 0.00, 3.0),
+        # AIVR/VT lenta: más "tonal/organizado" que VF -> flatness más baja/moderada
+        ("blocks_raw._base_metrics.df_hz.spectral_flatness",   0.06, 0.30, 0.06, 0.45),
+
+        # -------- ENE --------
+        # Energía baja-media (no VF), pero no "cero" como asistolia
+        ("blocks_bridged.energia.ene01",                       0.10, 0.45, 0.06, 0.60),
+        ("blocks_bridged.energia.ene_pct",                     0.03, 0.18, 0.02, 0.25),
+
+        # -------- AMP --------
+        # QRS ventriculares lentos: amplitud presente (no isoeléctrica)
+        ("blocks_bridged.amplitud.val",                        0.10, 1.20, 0.06, 1.50),
+        ("blocks_raw._base_metrics.amp_ptp_mv",                0.30, 3.50, 0.20, 4.50),
+
+        # -------- RR --------
+        # AIVR / VT lenta suele vivir ~40-110 lpm (veto: no shock)
+        ("blocks_bridged.ritmo.lpm",                           45.0, 110.0, 30.0, 130.0),
+        # coherente con LPM (Hz * 60)
+        ("blocks_bridged.df_hz.val",                           0.75, 1.83, 0.50, 2.20),
+        # Regularidad moderada (más regular que VF, menos que VT organizada)
+        ("blocks_bridged.ritmo.rr_cv",                         0.05, 0.25, 0.03, 0.35),
+        ("blocks_bridged.ritmo.rr_cond_entropy_01",            0.10, 0.45, 0.08, 0.60),
+        ("blocks_bridged.twave.metrics.rr_short_frac",         0.00, 0.20, 0.00, 0.35),
+
+        # -------- ORG --------
+        # Organización moderada (no caos), pero no tan alta como VT monomórfica rápida
+        ("blocks_bridged.organizacion.details.org01",          0.35, 0.80, 0.25, 0.90),
+        ("blocks_bridged.organizacion.details.spectral.score_spec_coherence",  0.35, 0.85, 0.25, 0.95),
+        ("blocks_bridged.organizacion.details.morph_consistency_01",  0.30, 0.85, 0.20, 0.95),
+        ("blocks_bridged.organizacion.details.clusters.cluster_fracs__max",  0.35, 0.90, 0.25, 0.95),
+
+        # -------- MORFO --------
+        # Origen ventricular: QRS ancho, con confianza razonable (no 0)
+        ("blocks_bridged.morfologia.details.qrs_width_ms",      120.0, 220.0, 110.0, 260.0),
+        ("blocks_bridged.morfologia.details.qrs_confidence_adj", 0.35, 0.90, 0.25, 0.95),
     ],
 }
-
 
 def evaluate_aivr_vt_lenta_v10(
     blocks_raw: Dict[str, Any],
